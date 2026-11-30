@@ -485,7 +485,24 @@ let editingRequestId=null;
 let editingOrderId=null;
 function showView(id){["homeView","requestView","secretaryView","printArea","orderView","ordersSecretaryView","orderPrintArea","suppliersView","staffFormView","staffRecordsView","staffPrintView","travelFormView","travelRecordsView","travelPrintView","accountantTravelView","accountingEditView","serviceReportFormView","serviceReportRecordsView","serviceReportPrintView"].forEach(x=>document.getElementById(x).classList.add("hidden"));document.getElementById(id).classList.remove("hidden");if(id==="secretaryView")renderRequests();window.scrollTo(0,0)}
 document.getElementById("roleSwitch").addEventListener("change",e=>{currentRole=e.target.value;document.getElementById("roleLabel").textContent="Režim: "+(currentRole==="secretary"?"Sekretariát":"Zamestnanec");showView(currentRole==="secretary"?"secretaryView":"homeView")});
-document.getElementById("car").addEventListener("change",e=>{let v=vehicles[e.target.value];document.getElementById("ecv").value=v?.ecv||"";document.getElementById("orderNo").value=v?.order||""});
+function nextVehicleOrder(car){
+ const base=vehicles[car]; if(!base) return "";
+ const baseMatch=String(base.order).match(/^(\d+)\/(\d{4})$/); if(!baseMatch) return base.order;
+ const start=Number(baseMatch[1]), year=Number(baseMatch[2]);
+ let max=start-1;
+ for(const r of requests){
+  if(r.car!==car) continue;
+  const m=String(r.orderNo||"").match(/^(\d+)\/(\d{4})$/);
+  if(m && Number(m[2])===year) max=Math.max(max,Number(m[1]));
+ }
+ return `${Math.max(start,max+1)}/${year}`;
+}
+function refreshVehicleOrder(){
+ const car=document.getElementById("car").value, v=vehicles[car];
+ document.getElementById("ecv").value=v?.ecv||"";
+ document.getElementById("orderNo").value=car?nextVehicleOrder(car):"";
+}
+document.getElementById("car").addEventListener("change",refreshVehicleOrder);
 function updateVehicleDays(){
  const a=document.getElementById("date").value,b=document.getElementById("dateTo").value,d=document.getElementById("duration");
  if(!a||!b){d.value="";return}
@@ -691,13 +708,13 @@ async function vvRefreshSharedSuppliers(){
  localStorage.setItem("vv_suppliers",JSON.stringify(suppliers));refreshSupplierOptions();renderSuppliers();
 }
 const VV_ORDER_BANKS={
- gos:{label:"Bežný účet GOS – Štátna pokladnica",iban:"SK31 8180 0000 0070 0046 1781"},
- fpu:{label:"FPU – Štátna pokladnica",iban:"SK93 8180 0000 0070 0046 1829"}
+ gos:{label:"Bežný účet GOS – Štátna pokladnica",iban:"SK31 8180 0000 0070 0046 1781",bic:"SPSRSKBAXXX"},
+ fpu:{label:"FPU – Štátna pokladnica",iban:"SK93 8180 0000 0070 0046 1829",bic:"SPSRSKBAXXX"}
 };
 function vvUpdateOrderBankDetails(){
  const key=document.getElementById("orderBankAccount")?.value;
  const b=VV_ORDER_BANKS[key],el=document.getElementById("orderBankDetails");
- if(el)el.textContent=b?`${b.label} | IBAN: ${b.iban}`:"Po výbere sa údaje účtu zobrazia aj na vytlačenej objednávke.";
+ if(el)el.textContent=b?`${b.label} | IBAN: ${b.iban} | BIC: ${b.bic}`:"Po výbere sa údaje účtu zobrazia aj na vytlačenej objednávke.";
 }
 document.getElementById("orderBankAccount").addEventListener("change",vvUpdateOrderBankDetails);
 
@@ -720,7 +737,7 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
  if(!items.length){alert("Pridajte aspoň jednu položku, zadajte jej názov a množstvo.");return;}
  const total=Math.round(items.reduce((sum,x)=>sum+x.qty*x.priceGross,0)*100)/100;
  const existing=editingOrderId?orders.find(x=>x.id===editingOrderId):null;
- const o={requester:existing?.requester||loggedInStaff.full||loggedInStaff.short||"",date:document.getElementById("orderDate").value,place:document.getElementById("orderPlace").value,supplier:supplierName,address:supplierAddress,ico:document.getElementById("supplierIco").value,dic:document.getElementById("supplierDic").value,icdph:document.getElementById("supplierIcDph").value,via:document.getElementById("orderVia").value,bankAccount:document.getElementById("orderBankAccount").value,bankLabel:VV_ORDER_BANKS[document.getElementById("orderBankAccount").value]?.label||"",bankIban:VV_ORDER_BANKS[document.getElementById("orderBankAccount").value]?.iban||"",description:document.getElementById("orderDescription").value,items,total,delivery:document.getElementById("delivery").value,method:document.getElementById("deliveryMethod").value};
+ const o={requester:existing?.requester||loggedInStaff.full||loggedInStaff.short||"",date:document.getElementById("orderDate").value,place:document.getElementById("orderPlace").value,supplier:supplierName,address:supplierAddress,ico:document.getElementById("supplierIco").value,dic:document.getElementById("supplierDic").value,icdph:document.getElementById("supplierIcDph").value,via:document.getElementById("orderVia").value,bankAccount:document.getElementById("orderBankAccount").value,bankLabel:VV_ORDER_BANKS[document.getElementById("orderBankAccount").value]?.label||"",bankIban:VV_ORDER_BANKS[document.getElementById("orderBankAccount").value]?.iban||"",bankBic:VV_ORDER_BANKS[document.getElementById("orderBankAccount").value]?.bic||"",description:document.getElementById("orderDescription").value,items,total,delivery:document.getElementById("delivery").value,method:document.getElementById("deliveryMethod").value};
  const submitButton=form.querySelector('button[type="submit"]');submitButton.disabled=true;submitButton.textContent="Ukladám…";
  try{
   let saved;
@@ -765,7 +782,7 @@ function importAllData(event){
 
 function showOrderPrint(o){
  const items=(o.items||[]).map((x,i)=>{const net=Number(x.priceNet??x.price??0),gross=Number(x.priceGross??(net*(1+(Number(x.rate)||0)/100)));return `<tr><td>${i+1}.</td><td>${esc(x.name)}</td><td>${esc(x.qty)}</td><td>${net.toLocaleString("sk-SK",{minimumFractionDigits:2})} €</td><td>${gross.toLocaleString("sk-SK",{minimumFractionDigits:2})} €</td></tr>`}).join("");
- document.getElementById("orderPrintArea").innerHTML=`<div class="order-paper"><div style="display:flex;justify-content:space-between;gap:20px"><div><b>Odberateľ:</b><br>Gemerské osvetové stredisko<br>Betliarska 8<br>048 01 Rožňava<br>IČO: 31297781<br>DIČ: 2021452400<br><br>Objednávku vystavil/a: ${esc(o.requester||"")}<br>Kontakt: 0915 778 740</div><div><h2>OBJEDNÁVKA č.: ${esc(o.number)}</h2><p>v ${esc(o.place)} dňa: ${esc(o.date)}</p><b>Dodávateľ:</b><br>${esc(o.supplier)}<br>${esc(o.address)}<br>IČO: ${esc(o.ico)}<br>DIČ: ${esc(o.dic)}<br>IČ DPH: ${esc(o.icdph)}</div></div><p><b>Predmet objednávky:</b><br>${esc(o.description)}</p><p><b>Cez koho / sprostredkovateľ:</b> ${esc(o.via||"—")}</p><p><b>Bankový účet / zdroj financovania:</b> ${esc(o.bankLabel||VV_ORDER_BANKS[o.bankAccount]?.label||"—")}<br><b>IBAN:</b> ${esc(o.bankIban||VV_ORDER_BANKS[o.bankAccount]?.iban||"—")}</p><table><thead><tr><th>Por. č.</th><th>Predmet objednávky</th><th>Množstvo</th><th>Jedn. cena bez DPH</th><th>Cena s DPH</th></tr></thead><tbody>${items}</tbody></table><h3 style="text-align:right">Celková cena s DPH: ${Number(o.total).toLocaleString("sk-SK",{minimumFractionDigits:2})} €</h3><p>Dodacia lehota: ${esc(o.delivery)}<br>Spôsob dodávky: ${esc(o.method)}</p><div style="margin-top:45px;border-top:1px solid #777;padding-top:8px">Pečiatka a podpis objednávateľa</div><div class="no-print actions"><button class="primary" onclick="window.print()">Tlačiť objednávku</button><button class="secondary" onclick="showView('ordersSecretaryView')">Späť na zoznam</button></div></div>`;
+ document.getElementById("orderPrintArea").innerHTML=`<div class="order-paper"><div style="display:flex;justify-content:space-between;gap:20px"><div><b>Odberateľ:</b><br>Gemerské osvetové stredisko<br>Betliarska 8<br>048 01 Rožňava<br>IČO: 31297781<br>DIČ: 2021452400<br><br>Objednávku vystavil/a: ${esc(o.requester||"")}<br>Kontakt: 0915 778 740</div><div><h2>OBJEDNÁVKA č.: ${esc(o.number)}</h2><p>v ${esc(o.place)} dňa: ${esc(o.date)}</p><b>Dodávateľ:</b><br>${esc(o.supplier)}<br>${esc(o.address)}<br>IČO: ${esc(o.ico)}<br>DIČ: ${esc(o.dic)}<br>IČ DPH: ${esc(o.icdph)}</div></div><p><b>Predmet objednávky:</b><br>${esc(o.description)}</p><p><b>Cez koho / sprostredkovateľ:</b> ${esc(o.via||"—")}</p><p><b>Bankový účet / zdroj financovania:</b> ${esc(o.bankLabel||VV_ORDER_BANKS[o.bankAccount]?.label||"—")}<br><b>IBAN:</b> ${esc(o.bankIban||VV_ORDER_BANKS[o.bankAccount]?.iban||"—")}<br><b>BIC/SWIFT:</b> ${esc(o.bankBic||VV_ORDER_BANKS[o.bankAccount]?.bic||"SPSRSKBAXXX")}</p><table><thead><tr><th>Por. č.</th><th>Predmet objednávky</th><th>Množstvo</th><th>Jedn. cena bez DPH</th><th>Cena s DPH</th></tr></thead><tbody>${items}</tbody></table><h3 style="text-align:right">Celková cena s DPH: ${Number(o.total).toLocaleString("sk-SK",{minimumFractionDigits:2})} €</h3><p>Dodacia lehota: ${esc(o.delivery)}<br>Spôsob dodávky: ${esc(o.method)}</p><div style="margin-top:45px;border-top:1px solid #777;padding-top:8px">Pečiatka a podpis objednávateľa</div><div class="no-print actions"><button class="primary" onclick="window.print()">Tlačiť objednávku</button><button class="secondary" onclick="showView('ordersSecretaryView')">Späť na zoznam</button></div></div>`;
  showView("orderPrintArea");document.body.classList.add("print-order");
 }
 
