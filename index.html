@@ -485,14 +485,19 @@ let editingRequestId=null;
 let editingOrderId=null;
 function showView(id){["homeView","requestView","secretaryView","printArea","orderView","ordersSecretaryView","orderPrintArea","suppliersView","staffFormView","staffRecordsView","staffPrintView","travelFormView","travelRecordsView","travelPrintView","accountantTravelView","accountingEditView","serviceReportFormView","serviceReportRecordsView","serviceReportPrintView"].forEach(x=>document.getElementById(x).classList.add("hidden"));document.getElementById(id).classList.remove("hidden");if(id==="secretaryView")renderRequests();window.scrollTo(0,0)}
 document.getElementById("roleSwitch").addEventListener("change",e=>{currentRole=e.target.value;document.getElementById("roleLabel").textContent="Režim: "+(currentRole==="secretary"?"Sekretariát":"Zamestnanec");showView(currentRole==="secretary"?"secretaryView":"homeView")});
+function normalizeVehicleName(value){
+ return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+}
 function nextVehicleOrder(car){
  const base=vehicles[car]; if(!base) return "";
  const baseMatch=String(base.order).match(/^(\d+)\/(\d{4})$/); if(!baseMatch) return base.order;
  const start=Number(baseMatch[1]), year=Number(baseMatch[2]);
+ const wanted=normalizeVehicleName(car);
  let max=start-1;
  for(const r of requests){
-  if(r.car!==car) continue;
-  const m=String(r.orderNo||"").match(/^(\d+)\/(\d{4})$/);
+  // Porovnáva názov auta bez ohľadu na diakritiku, medzery či drobné rozdiely v zápise.
+  if(normalizeVehicleName(r.car)!==wanted) continue;
+  const m=String(r.orderNo||"").trim().match(/^(\d+)\/(\d{4})$/);
   if(m && Number(m[2])===year) max=Math.max(max,Number(m[1]));
  }
  return `${Math.max(start,max+1)}/${year}`;
@@ -530,10 +535,12 @@ document.getElementById("requestForm").addEventListener("submit",e=>{
  if(!form.reportValidity()) return;
  let data={};
  ["car","orderNo","ecv","requester","passengers","cargo","date","dateTo","time","place","from","to","destinations","reportTo","phone","duration","driverName","purpose","charge","notes","requesterSign"].forEach(id=>data[id]=(document.getElementById(id)?.value||"").trim());
+ data.createdBy=loggedInStaff?.full||loggedInStaff?.short||loggedInStaff?.email||data.requester||"";
+ data.createdById=loggedInStaff?.id||"";
  if(editingRequestId){
   const idx=requests.findIndex(x=>x.id===editingRequestId);
   if(idx<0){alert("Žiadanka sa nenašla.");return;}
-  data.id=editingRequestId;data.status=requests[idx].status;data.created=requests[idx].created;
+  data.id=editingRequestId;data.status=requests[idx].status;data.created=requests[idx].created;data.createdBy=requests[idx].createdBy||data.createdBy;data.createdById=requests[idx].createdById||data.createdById;
   data.approver=requests[idx].approver||"";data.approvedAt=requests[idx].approvedAt||"";
   requests[idx]=data;
  }else{
@@ -558,12 +565,12 @@ function renderRequests(){
  document.getElementById("totalCount").textContent=requests.length;
  let el=document.getElementById("requestList");
  if(!requests.length){el.innerHTML='<div class="empty">Zatiaľ nebola uložená žiadna žiadanka.</div>';return}
- el.innerHTML='<table><thead><tr><th>Číslo</th><th>Žiadateľ</th><th>Auto / EČV</th><th>Termín</th><th>Stav</th><th>Akcie</th></tr></thead><tbody>'+
- requests.map((r,i)=>`<tr><td>${esc(r.id)}</td><td>${esc(r.requester)}</td><td>${esc(r.car)}<br>${esc(r.ecv)}</td><td>${esc(r.date)} ${esc(r.time)}</td><td><span class="badge ${r.status==="Schválená"?"":"wait"}">${esc(r.status)}</span></td><td><button class="secondary" onclick="detail(${i})">Detail</button> <button class="secondary" onclick="editRequest(${i})">Upraviť</button> <button class="danger" onclick="deleteRequest(${i})">Vymazať</button> <button class="secondary" onclick="printRequest(requests[${i}])">Tlačiť</button></td></tr>`).join("")+'</tbody></table><div id="requestDetail" style="margin-top:14px"></div>';
+ el.innerHTML='<table><thead><tr><th>Číslo</th><th>Žiadateľ</th><th>Vyplnil/a</th><th>Auto / EČV</th><th>Termín</th><th>Stav</th><th>Akcie</th></tr></thead><tbody>'+
+ requests.map((r,i)=>`<tr><td>${esc(r.id)}</td><td>${esc(r.requester)}</td><td>${esc(r.createdBy||r.requester||"")}</td><td>${esc(r.car)}<br>${esc(r.ecv)}</td><td>${esc(r.date)} ${esc(r.time)}</td><td><span class="badge ${r.status==="Schválená"?"":"wait"}">${esc(r.status)}</span></td><td><button class="secondary" onclick="detail(${i})">Detail</button> <button class="secondary" onclick="editRequest(${i})">Upraviť</button> <button class="danger" onclick="deleteRequest(${i})">Vymazať</button> <button class="secondary" onclick="printRequest(requests[${i}])">Tlačiť</button></td></tr>`).join("")+'</tbody></table><div id="requestDetail" style="margin-top:14px"></div>';
 }
 function detail(i){
  let r=requests[i],el=document.getElementById("requestDetail");
- const rows=[["Žiadateľ",r.requester],["Cestujúci",r.passengers],["Náklad",r.cargo],["Pristavenie – vrátenie",`${r.date} – ${r.dateTo||r.date}`],["Počet dní",r.duration],["Deň, hodina, miesto",`${r.date} ${r.time} · ${r.place}`],["Odkiaľ – kam",`${r.from} – ${r.to}`],["Ďalšie destinácie",r.destinations],["Meno vodiča",r.driverName],["Vodič sa hlási u",r.reportTo],["Telefón",r.phone],["Počet dní",r.duration],["Účel jazdy",r.purpose],["Vyúčtuje na vrub",r.charge||"GOS"],["Poznámka",r.notes],["EČV",r.ecv],["Číslo objednávky",r.orderNo]];
+ const rows=[["Žiadateľ",r.requester],["Žiadanku vyplnil/a",r.createdBy||r.requester],["Cestujúci",r.passengers],["Náklad",r.cargo],["Pristavenie – vrátenie",`${r.date} – ${r.dateTo||r.date}`],["Počet dní",r.duration],["Deň, hodina, miesto",`${r.date} ${r.time} · ${r.place}`],["Odkiaľ – kam",`${r.from} – ${r.to}`],["Ďalšie destinácie",r.destinations],["Meno vodiča",r.driverName],["Vodič sa hlási u",r.reportTo],["Telefón",r.phone],["Počet dní",r.duration],["Účel jazdy",r.purpose],["Vyúčtuje na vrub",r.charge||"GOS"],["Poznámka",r.notes],["EČV",r.ecv],["Číslo objednávky",r.orderNo]];
  el.innerHTML=`<div class="card"><h2>Žiadanka ${esc(r.id)}</h2><div class="formgrid">${rows.map(([k,v])=>`<div><strong>${esc(k)}</strong><div>${esc(v)||"—"}</div></div>`).join("")}</div></div>`;
 }
 function editRequest(i){
