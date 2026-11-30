@@ -237,7 +237,7 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
   <div class="formgrid">
    <div class="field"><label for="car">Auto *</label><select id="car"><option value="">Vyberte auto</option><option value="FIAT">FIAT</option><option value="ŠKODA OCTAVIA">ŠKODA OCTAVIA</option></select></div>
    <div class="field"><label for="ecv">EČV</label><input id="ecv" readonly placeholder="Doplní sa po výbere auta"></div>
-   <div class="field"><label for="orderNo">Číslo objednávky žiadateľa</label><input id="orderNo" readonly placeholder="Doplní sa po výbere auta"></div>
+   <div class="field"><label for="orderNo">Číslo objednávky žiadateľa</label><input id="orderNo" placeholder="Automaticky, prípadne upravte ručne"></div>
    <div class="field"><label for="requester">Žiadateľ – meno a priezvisko *</label><input id="requester" placeholder="Kto žiada o auto?"></div>
    <div class="field full"><label for="passengers">Mená cestujúcich</label><textarea id="passengers" placeholder="Kto pôjde autom?"></textarea></div>
    <div class="field full"><label for="cargo">Druh, hmotnosť a rozmer nákladu</label><input id="cargo" placeholder="Vyplňte, ak veziete náklad"></div>
@@ -338,7 +338,7 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
   <div class="card span-4"><div class="small">Schválené</div><h1 id="approvedCount">0</h1></div>
   <div class="card span-4"><div class="small">Spolu žiadaniek</div><h1 id="totalCount">0</h1></div>
  </div>
- <div class="card"><div class="rowhead"><h2>Prijaté žiadanky</h2><div class="actions"><button class="secondary" onclick="renderRequests()">Obnoviť</button><button class="secondary" onclick="exportRequests()">Zálohovať žiadanky</button><button class="secondary" onclick="exportAllData()">Zálohovať všetko</button><button class="danger" onclick="clearRequests()">Vymazať všetky žiadanky</button></div></div>
+ <div class="card"><div class="rowhead"><h2>Prijaté žiadanky</h2><div class="actions"><button class="secondary" onclick="vvRefreshSharedRequests()">Obnoviť</button><button class="secondary" onclick="exportRequests()">Zálohovať žiadanky</button><button class="secondary" onclick="exportAllData()">Zálohovať všetko</button><button class="danger" onclick="clearRequests()">Vymazať všetky žiadanky</button></div></div>
  <div id="requestList"></div></div>
 </section>
 
@@ -485,27 +485,15 @@ let editingRequestId=null;
 let editingOrderId=null;
 function showView(id){["homeView","requestView","secretaryView","printArea","orderView","ordersSecretaryView","orderPrintArea","suppliersView","staffFormView","staffRecordsView","staffPrintView","travelFormView","travelRecordsView","travelPrintView","accountantTravelView","accountingEditView","serviceReportFormView","serviceReportRecordsView","serviceReportPrintView"].forEach(x=>document.getElementById(x).classList.add("hidden"));document.getElementById(id).classList.remove("hidden");if(id==="secretaryView")renderRequests();window.scrollTo(0,0)}
 document.getElementById("roleSwitch").addEventListener("change",e=>{currentRole=e.target.value;document.getElementById("roleLabel").textContent="Režim: "+(currentRole==="secretary"?"Sekretariát":"Zamestnanec");showView(currentRole==="secretary"?"secretaryView":"homeView")});
-function normalizeVehicleName(value){
- return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+async function nextVehicleOrder(car){
+ if(!car)return "";
+ try{const {data,error}=await supabaseClient.rpc("gos_next_car_order_number",{p_vehicle:car});if(error)throw error;return data||"";}
+ catch(e){console.error("Číslovanie žiadaniek:",e);return vehicles[car]?.order||"";}
 }
-function nextVehicleOrder(car){
- const base=vehicles[car]; if(!base) return "";
- const baseMatch=String(base.order).match(/^(\d+)\/(\d{4})$/); if(!baseMatch) return base.order;
- const start=Number(baseMatch[1]), year=Number(baseMatch[2]);
- const wanted=normalizeVehicleName(car);
- let max=start-1;
- for(const r of requests){
-  // Porovnáva názov auta bez ohľadu na diakritiku, medzery či drobné rozdiely v zápise.
-  if(normalizeVehicleName(r.car)!==wanted) continue;
-  const m=String(r.orderNo||"").trim().match(/^(\d+)\/(\d{4})$/);
-  if(m && Number(m[2])===year) max=Math.max(max,Number(m[1]));
- }
- return `${Math.max(start,max+1)}/${year}`;
-}
-function refreshVehicleOrder(){
+async function refreshVehicleOrder(){
  const car=document.getElementById("car").value, v=vehicles[car];
  document.getElementById("ecv").value=v?.ecv||"";
- document.getElementById("orderNo").value=car?nextVehicleOrder(car):"";
+ document.getElementById("orderNo").value=car?await nextVehicleOrder(car):"";
 }
 document.getElementById("car").addEventListener("change",refreshVehicleOrder);
 function updateVehicleDays(){
@@ -529,48 +517,48 @@ function save(){
  }
 }
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-document.getElementById("requestForm").addEventListener("submit",e=>{
- e.preventDefault();
- const form=e.currentTarget;
- if(!form.reportValidity()) return;
- let data={};
+document.getElementById("requestForm").addEventListener("submit",async e=>{
+ e.preventDefault(); const form=e.currentTarget; if(!form.reportValidity())return;
+ if(!loggedInStaff?.id){alert("Najprv sa prihláste.");return;}
+ const data={};
  ["car","orderNo","ecv","requester","passengers","cargo","date","dateTo","time","place","from","to","destinations","reportTo","phone","duration","driverName","purpose","charge","notes","requesterSign"].forEach(id=>data[id]=(document.getElementById(id)?.value||"").trim());
- data.createdBy=loggedInStaff?.full||loggedInStaff?.short||loggedInStaff?.email||data.requester||"";
- data.createdById=loggedInStaff?.id||"";
- if(editingRequestId){
-  const idx=requests.findIndex(x=>x.id===editingRequestId);
-  if(idx<0){alert("Žiadanka sa nenašla.");return;}
-  data.id=editingRequestId;data.status=requests[idx].status;data.created=requests[idx].created;data.createdBy=requests[idx].createdBy||data.createdBy;data.createdById=requests[idx].createdById||data.createdById;
-  data.approver=requests[idx].approver||"";data.approvedAt=requests[idx].approvedAt||"";
-  requests[idx]=data;
- }else{
-  data.id="Ž-"+new Date().getFullYear()+"-"+String(Date.now()).slice(-6);
-  data.status="Vytvorená";data.created=new Date().toLocaleString("sk-SK");data.approver="";
-  requests.unshift(data);
- }
- if(!save())return;
- const wasEditing=!!editingRequestId;
- editingRequestId=null;
- form.reset();
- document.getElementById("ecv").value="";
- document.getElementById("orderNo").value="";
- document.getElementById("duration").value="";
- alert("Žiadanka "+data.id+" bola "+(wasEditing?"upravená":"vytvorená")+". Teraz sa otvorí tlač.");
- sessionStorage.setItem("vv_auto_travel_draft",JSON.stringify({car:data.car,from:data.from,to:data.to,purpose:data.purpose,date:data.date,time:data.time}));
- printRequest(data);
+ if(!data.orderNo){alert("Číslo žiadanky sa nepodarilo určiť. Skúste znova vybrať vozidlo.");return;}
+ const old=editingRequestId?requests.find(x=>x.id===editingRequestId):null;
+ const requestId=old?.id||("Ž-"+new Date().getFullYear()+"-"+String(Date.now()).slice(-6));
+ data.id=requestId;data.status=old?.status||"Vytvorená";data.created=old?.created||new Date().toLocaleString("sk-SK");
+ data.createdBy=old?.createdBy||loggedInStaff.full;data.createdById=old?.createdById||loggedInStaff.id;
+ const btn=form.querySelector('button[type="submit"]');btn.disabled=true;btn.textContent="Ukladám…";
+ try{
+  const {data:result,error}=await supabaseClient.rpc("gos_save_car_request",{p_request_id:old?requestId:null,p_vehicle:data.car,p_order_no:data.orderNo,p_data:data,p_status:data.status,p_created_by_name:loggedInStaff.full});
+  if(error)throw error;
+  const saved={...result.data,id:result.request_id,orderNo:result.order_no,status:result.status,createdBy:result.created_by_name,createdById:result.created_by,created:result.created_at,_db:true};
+  const idx=requests.findIndex(x=>x.id===saved.id);if(idx>=0)requests[idx]=saved;else requests.unshift(saved);
+  localStorage.setItem("vv_requests",JSON.stringify(requests));
+  const wasEditing=!!old;editingRequestId=null;form.reset();document.getElementById("ecv").value="";document.getElementById("orderNo").value="";document.getElementById("duration").value="";btn.textContent="Uložiť žiadanku";
+  alert("Žiadanka "+saved.id+" bola "+(wasEditing?"upravená":"vytvorená")+". Číslo: "+saved.orderNo+". Teraz sa otvorí tlač.");
+  sessionStorage.setItem("vv_auto_travel_draft",JSON.stringify({car:saved.car,from:saved.from,to:saved.to,purpose:saved.purpose,date:saved.date,time:saved.time}));
+  await vvRefreshSharedRequests();printRequest(saved);
+ }catch(err){alert("Žiadanku sa nepodarilo uložiť do spoločnej evidencie: "+(err.message||err));}
+ finally{btn.disabled=false;btn.textContent=editingRequestId?"Uložiť zmeny žiadanky":"Uložiť žiadanku";}
 });
+async function vvRefreshSharedRequests(){
+ if(!loggedInStaff?.id)return;
+ const {data,error}=await supabaseClient.from("gos_car_requests").select("*").order("created_at",{ascending:false});
+ if(error)throw error;
+ requests=(data||[]).map(r=>({...r.data,id:r.request_id,orderNo:r.order_no,status:r.status,createdBy:r.created_by_name,createdById:r.created_by,created:r.created_at,_db:true}));
+ localStorage.setItem("vv_requests",JSON.stringify(requests));renderRequests();
+}
 function renderRequests(){
  document.getElementById("pendingCount").textContent=requests.filter(r=>r.status==="Čaká na schválenie").length;
  document.getElementById("approvedCount").textContent=requests.filter(r=>r.status==="Schválená").length;
  document.getElementById("totalCount").textContent=requests.length;
  let el=document.getElementById("requestList");
- if(!requests.length){el.innerHTML='<div class="empty">Zatiaľ nebola uložená žiadna žiadanka.</div>';return}
- el.innerHTML='<table><thead><tr><th>Číslo</th><th>Žiadateľ</th><th>Vyplnil/a</th><th>Auto / EČV</th><th>Termín</th><th>Stav</th><th>Akcie</th></tr></thead><tbody>'+
- requests.map((r,i)=>`<tr><td>${esc(r.id)}</td><td>${esc(r.requester)}</td><td>${esc(r.createdBy||r.requester||"")}</td><td>${esc(r.car)}<br>${esc(r.ecv)}</td><td>${esc(r.date)} ${esc(r.time)}</td><td><span class="badge ${r.status==="Schválená"?"":"wait"}">${esc(r.status)}</span></td><td><button class="secondary" onclick="detail(${i})">Detail</button> <button class="secondary" onclick="editRequest(${i})">Upraviť</button> <button class="danger" onclick="deleteRequest(${i})">Vymazať</button> <button class="secondary" onclick="printRequest(requests[${i}])">Tlačiť</button></td></tr>`).join("")+'</tbody></table><div id="requestDetail" style="margin-top:14px"></div>';
+ if(!requests.length){el.innerHTML='<div class="empty">Zatiaľ nebola uložená žiadna žiadanka.</div>';return;}
+ el.innerHTML='<table><thead><tr><th>Číslo žiadanky</th><th>Žiadateľ</th><th>Vyplnil/a</th><th>Auto / EČV</th><th>Termín</th><th>Stav</th><th>Akcie</th></tr></thead><tbody>'+requests.map((r,i)=>`<tr><td>${esc(r.orderNo||r.id)}</td><td>${esc(r.requester)}</td><td>${esc(r.createdBy||r.requester)}</td><td>${esc(r.car)}<br>${esc(r.ecv)}</td><td>${esc(r.date)} ${esc(r.time)}</td><td><span class="badge ${r.status==="Schválená"?"":"wait"}">${esc(r.status)}</span></td><td><button class="secondary" onclick="detail(${i})">Detail</button> <button class="secondary" onclick="editRequest(${i})">Upraviť</button> <button class="danger" onclick="deleteRequest(${i})">Vymazať</button> <button class="secondary" onclick="printRequest(requests[${i}])">Tlačiť</button></td></tr>`).join("")+'</tbody></table><div id="requestDetail" style="margin-top:14px"></div>';
 }
 function detail(i){
  let r=requests[i],el=document.getElementById("requestDetail");
- const rows=[["Žiadateľ",r.requester],["Žiadanku vyplnil/a",r.createdBy||r.requester],["Cestujúci",r.passengers],["Náklad",r.cargo],["Pristavenie – vrátenie",`${r.date} – ${r.dateTo||r.date}`],["Počet dní",r.duration],["Deň, hodina, miesto",`${r.date} ${r.time} · ${r.place}`],["Odkiaľ – kam",`${r.from} – ${r.to}`],["Ďalšie destinácie",r.destinations],["Meno vodiča",r.driverName],["Vodič sa hlási u",r.reportTo],["Telefón",r.phone],["Počet dní",r.duration],["Účel jazdy",r.purpose],["Vyúčtuje na vrub",r.charge||"GOS"],["Poznámka",r.notes],["EČV",r.ecv],["Číslo objednávky",r.orderNo]];
+ const rows=[["Žiadateľ",r.requester],["Cestujúci",r.passengers],["Náklad",r.cargo],["Pristavenie – vrátenie",`${r.date} – ${r.dateTo||r.date}`],["Počet dní",r.duration],["Deň, hodina, miesto",`${r.date} ${r.time} · ${r.place}`],["Odkiaľ – kam",`${r.from} – ${r.to}`],["Ďalšie destinácie",r.destinations],["Meno vodiča",r.driverName],["Vodič sa hlási u",r.reportTo],["Telefón",r.phone],["Počet dní",r.duration],["Účel jazdy",r.purpose],["Vyúčtuje na vrub",r.charge||"GOS"],["Poznámka",r.notes],["EČV",r.ecv],["Číslo objednávky",r.orderNo]];
  el.innerHTML=`<div class="card"><h2>Žiadanka ${esc(r.id)}</h2><div class="formgrid">${rows.map(([k,v])=>`<div><strong>${esc(k)}</strong><div>${esc(v)||"—"}</div></div>`).join("")}</div></div>`;
 }
 function editRequest(i){
@@ -581,9 +569,9 @@ function editRequest(i){
  updateVehicleDays();
  document.querySelector("#requestForm button[type=submit]").textContent="Uložiť zmeny žiadanky";
 }
-function deleteRequest(i){
- if(!confirm("Naozaj chcete natrvalo vymazať túto žiadanku?"))return;
- requests.splice(i,1);if(save())renderRequests();
+async function deleteRequest(i){
+ if(!confirm("Naozaj chcete natrvalo vymazať túto žiadanku zo spoločnej evidencie?"))return;
+ const r=requests[i];try{if(r._db){const {error}=await supabaseClient.rpc("gos_delete_car_request",{p_request_id:r.id});if(error)throw error;}requests.splice(i,1);localStorage.setItem("vv_requests",JSON.stringify(requests));renderRequests();}catch(e){alert("Žiadanku sa nepodarilo vymazať: "+e.message);}
 }
 function clearRequests(){
  if(!confirm("Naozaj chcete vymazať VŠETKY žiadanky? Túto akciu nemožno vrátiť."))return;
@@ -689,6 +677,18 @@ async function vvRefreshNextOrderNumber(){
   if(hint)hint.textContent="Chyba načítania čísla: "+(error.message||String(error));
   console.error("Načítanie nasledujúceho čísla objednávky:",error);
  }
+}
+async function vvMigrateAndRefreshCarRequests(){
+ if(!loggedInStaff?.id)return;
+ // Jednorazovo prenesie lokálne žiadanky do spoločnej evidencie; existujúce ID sa zachovajú.
+ const local=JSON.parse(localStorage.getItem("vv_requests")||"[]");
+ for(const r of local){
+  if(r._db)continue;
+  const payload={...r,createdBy:r.createdBy||loggedInStaff.full,createdById:r.createdById||loggedInStaff.id};
+  const {error}=await supabaseClient.rpc("gos_save_car_request",{p_request_id:r.id,p_vehicle:r.car,p_order_no:r.orderNo||"",p_data:payload,p_status:r.status||"Vytvorená",p_created_by_name:payload.createdBy});
+  if(error && !/duplicate key|already exists/i.test(error.message))console.warn("Migrácia žiadanky:",r.id,error.message);
+ }
+ await vvRefreshSharedRequests();
 }
 async function vvRefreshSharedOrders(){
  if(!loggedInStaff?.id)return;
@@ -939,7 +939,7 @@ async function demoLogin(){
  };
  currentRole=profile.role;
  fillOrderRequester();
- try{await vvLoadSnapshot(profile.id); await vvRefreshSharedOrders(); await vvRefreshSharedSuppliers();}catch(syncErr){errorEl.textContent="Prihlásenie prebehlo, ale cloud dáta sa nenačítali: "+(syncErr.message||syncErr);return;}
+ try{await vvLoadSnapshot(profile.id); await vvMigrateAndRefreshCarRequests(); await vvRefreshSharedOrders(); await vvRefreshSharedSuppliers();}catch(syncErr){errorEl.textContent="Prihlásenie prebehlo, ale cloud dáta sa nenačítali: "+(syncErr.message||syncErr);return;}
  document.getElementById("loginGate").style.display="none";
  document.getElementById("adminCreatePanel").classList.toggle("hidden",profile.role!=="admin");
  document.getElementById("roleLabel").textContent="Prihlásený: "+profile.full_name+" · "+profile.role;
