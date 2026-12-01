@@ -212,7 +212,7 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
 </header>
 <main>
 <section id="homeView">
- <h1>Vitajte vo VEĽKEJ VEVERICI</h1><p class="sub">Jedno vstupné miesto pre interné systémy a služby.</p><p id="activeStaffLabel" class="small"></p><button class="secondary" onclick="logoutStaff()">Odhlásiť sa</button> <button id="directorDashboardButton" class="primary hidden" onclick="openDirectorDashboard()">Prehľad riaditeľa / sekretariátu / administrátora</button>
+ <h1>Vitajte vo VEĽKEJ VEVERICI</h1><p class="sub">Jedno vstupné miesto pre interné systémy a služby.</p><p id="activeStaffLabel" class="small"></p><button class="secondary" onclick="logoutStaff()">Odhlásiť sa</button> <button id="directorDashboardButton" class="primary hidden" onclick="openDirectorDashboard()">Dashboard riaditeľky</button> <button id="secretariatVacationButton" class="secondary hidden" onclick="openDirectorDashboard()">Sekretariát – evidencia dovoleniek</button>
  <div id="adminCreatePanel" class="card span-12 hidden" style="margin:16px 0">
   <h2>Administrácia – vytvorenie účtov zamestnancov</h2>
   <p class="small">Vytvorí účty pre zamestnancov, ktorí ich ešte nemajú. Už existujúcim účtom heslo nezmení. Heslá sa zobrazia iba po vytvorení nových účtov.</p>
@@ -225,13 +225,13 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
   <div class="card tile span-12"><div class="ico">🧾</div><div><h2>Objednávky – nákup tovaru a služieb</h2><p>Zamestnanci môžu vytvárať objednávky. Sekretariát má samostatný prehľad a evidenciu všetkých objednávok. Údaje GOS a vybraného dodávateľa sa predvyplnia.</p><div class="actions"><button class="primary" onclick="showView('orderView')">Vytvoriť objednávku</button><button class="secondary" onclick="showView('ordersSecretaryView')">Sekretariát – objednávky</button><button class="secondary" onclick="showView('suppliersView')">Register dodávateľov</button></div></div></div>
  </div>
   <div class="card tile span-12"><div class="ico">🧳</div><div><h2>Cestovný príkaz</h2><p>Vyplňte cestovný príkaz podľa obojstrannej papierovej predlohy. Môžete pridať viac miest a úsekov cesty.</p><div class="actions"><button class="primary" onclick="openTravelOrder()">Vyplniť cestovný príkaz</button><button class="secondary" onclick="showTravelRecords()">Moje cestovné príkazy</button></div></div></div>
-  <div class="card tile span-12"><div class="ico">🌴</div><div><h2>Dovolenka</h2><p>Vyplňte žiadosť o dovolenku a vytlačte si tlačivo podľa papierového vzoru.</p><div class="actions"><button class="primary" onclick="openStaffForm('vacation')">Vyplniť žiadanku o dovolenku</button><button class="secondary" onclick="showStaffRecords('vacation')">Moje dovolenky</button><button class="secondary" onclick="setVacationEntitlement()">Pridať dni dovolenky</button><span id="vacationBalanceLabel" class="small"></span></div></div></div>
+  <div class="card tile span-12"><div class="ico">🌴</div><div><h2>Dovolenka</h2><p>Vyplňte žiadosť o dovolenku a vytlačte si tlačivo podľa papierového vzoru.</p><div class="actions"><button class="primary" onclick="openStaffForm('vacation')">Vyplniť žiadanku o dovolenku</button><button class="secondary" onclick="showStaffRecords('vacation')">Moje dovolenky</button><span id="vacationBalanceLabel" class="small">Načítavam nárok na dovolenku…</span></div></div></div>
   <div class="card tile span-12"><div class="ico">🕒</div><div><h2>Náhradné voľno</h2><p>Vyplňte žiadosť o náhradné voľno a vytlačte si ju.</p><div class="actions"><button class="primary" onclick="openStaffForm('comp')">Vyplniť žiadosť o náhradné voľno</button><button class="secondary" onclick="showStaffRecords('comp')">Moje žiadosti</button></div></div></div>
   <div class="card tile span-12"><div class="ico">📅</div><div><h2>Nariadená práca v sobotu – nedeľu</h2><p>Vyplňte záznam o nariadenej práci podľa papierového vzoru a vytlačte ho.</p><div class="actions"><button class="primary" onclick="openStaffForm('weekend')">Vyplniť záznam o práci</button><button class="secondary" onclick="showStaffRecords('weekend')">Moje záznamy</button></div></div></div>
 </section>
 
 <section id="directorDashboardView" class="hidden">
- <div class="rowhead"><div><h1>Prehľad riaditeľa, sekretariátu a administrátora</h1><p class="sub">Evidencia nároku na dovolenku zamestnancov. Prístup má riaditeľ, sekretariát a administrátor.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
+ <div class="rowhead"><div><h1>Riadiaci prehľad – dovolenky</h1><p class="sub">Samostatný pracovný prehľad riaditeľky, sekretariátu a administrátora. Sekretariát zapisuje nároky, zamestnanci ich vidia vo svojich účtoch.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
  <div class="card"><h2>Nároky na dovolenku – zamestnanci</h2><p class="small">Sekretariát môže každému zamestnancovi doplniť nárok v dňoch vrátane polovíc dňa (napr. 0,5). Ak je nárok potrebné vyjadriť slovne, použite poznámku, napr. „alikvotná časť“. Prázdne políčko znamená, že údaj ešte nie je zadaný.</p><div id="vacationAdminStatus" class="small" aria-live="polite"></div><div id="vacationAdminList">Načítavam zamestnancov…</div></div>
 </section>
 
@@ -969,7 +969,7 @@ async function demoLogin(){
  applyStaffProfile();
  const accountantButton=document.getElementById("accountantTravelButton");
  if(accountantButton)accountantButton.style.display=["admin","director","accountant"].includes(profile.role)?"inline-flex":"none";
- if(typeof updateVacationBalance==="function")updateVacationBalance();
+ if(typeof refreshMyVacationEntitlement==="function")await refreshMyVacationEntitlement();else if(typeof updateVacationBalance==="function")updateVacationBalance();
 }
 async function createEmployeeAccounts(){
  const btn=document.getElementById("createEmployeesButton"),status=document.getElementById("createEmployeesStatus"),out=document.getElementById("createdEmployeesResults");
@@ -1005,7 +1005,7 @@ function applyStaffProfile(){
  set("employeeName",loggedInStaff.full);
  set("orderRequester",loggedInStaff.full);
 }
-async function logoutStaff(){await supabaseClient.auth.signOut();loggedInStaff=null;document.getElementById("adminCreatePanel").classList.add("hidden");document.getElementById("directorDashboardButton").classList.add("hidden");document.getElementById("loginGate").style.display="flex";document.getElementById("loginEmail").value="";document.getElementById("loginPassword").value="";document.getElementById("roleSwitch").classList.remove("hidden");}
+async function logoutStaff(){await supabaseClient.auth.signOut();loggedInStaff=null;document.getElementById("adminCreatePanel").classList.add("hidden");document.getElementById("directorDashboardButton").classList.add("hidden");document.getElementById("secretariatVacationButton")?.classList.add("hidden");document.getElementById("loginGate").style.display="flex";document.getElementById("loginEmail").value="";document.getElementById("loginPassword").value="";document.getElementById("roleSwitch").classList.remove("hidden");}
 function requireStaffProfile(){
  if(!loggedInStaff){document.getElementById("loginGate").style.display="flex";return false}
  return true;
@@ -1040,10 +1040,12 @@ initStaffLogin();
      document.getElementById("loginGate").style.display="none";
      document.getElementById("adminCreatePanel").classList.toggle("hidden",profile.role!=="admin");
      const dashboardButton=document.getElementById("directorDashboardButton");
-     if(dashboardButton)dashboardButton.classList.toggle("hidden",!( ["admin","director","secretary"].includes(profile.role) ));
+     if(dashboardButton)dashboardButton.classList.toggle("hidden",!( ["admin","director"].includes(profile.role) ));
+     const secretaryButton=document.getElementById("secretariatVacationButton");if(secretaryButton)secretaryButton.classList.toggle("hidden",!( ["admin","secretary"].includes(profile.role) ));
      document.getElementById("roleLabel").textContent="Prihlásený: "+profile.full_name+" · "+profile.role;
      document.getElementById("roleSwitch").classList.add("hidden");
      applyStaffProfile();
+     await refreshMyVacationEntitlement();
      vvRefreshNextOrderNumber();
      const b=document.getElementById("accountantTravelButton");
      if(b)b.style.display=["admin","director","accountant"].includes(profile.role)?"inline-flex":"none";
@@ -1170,10 +1172,23 @@ function setVacationEntitlement(){
  if(value===null)return;const n=Number(value);if(!Number.isFinite(n)||n<=0){alert("Zadajte kladný počet dní.");return}
  vacationEntitlements[loggedInStaff.id]=current+n;localStorage.setItem("vv_vacation_entitlements",JSON.stringify(vacationEntitlements));updateVacationBalance();
 }
+let vvMyVacationEntitlement=null;
+async function refreshMyVacationEntitlement(){
+ const el=document.getElementById("vacationBalanceLabel");if(!el||!loggedInStaff?.id)return;
+ el.textContent="Načítavam nárok na dovolenku…";
+ try{
+  const {data,error}=await supabaseClient.from("gos_vacation_entitlements").select("days,note").eq("employee_id",loggedInStaff.id).maybeSingle();
+  if(error)throw error;vvMyVacationEntitlement=data||null;updateVacationBalance();
+ }catch(err){console.warn("Nárok na dovolenku sa nepodarilo načítať:",err);el.textContent="Nárok na dovolenku zatiaľ nie je dostupný.";}
+}
 function updateVacationBalance(){
  const id=loggedInStaff?.id;if(!id)return;
- const total=Number(vacationEntitlements[id]||0),used=Number(vacationUsage[id]||0),el=document.getElementById("vacationBalanceLabel");
- if(el)el.textContent=`K dispozícii: ${(total-used).toLocaleString("sk-SK")} dní (čerpané ${used} z ${total})`;
+ const shared=vvMyVacationEntitlement;
+ const total=shared?.days==null?null:Number(shared.days),used=Number(vacationUsage[id]||0),el=document.getElementById("vacationBalanceLabel");
+ if(!el)return;
+ if(!shared){el.textContent="Nárok na dovolenku zatiaľ nie je zadaný.";return;}
+ const note=shared.note?` · ${shared.note}`:"";
+ el.textContent=total==null?`Nárok: neurčený${note}`:`Nárok: ${total.toLocaleString("sk-SK")} dní · Čerpané: ${used.toLocaleString("sk-SK")} · Zostáva: ${(total-used).toLocaleString("sk-SK")} dní${note}`;
 }
 // Spoločná evidencia nároku na dovolenku v Supabase pre sekretariát a riaditeľa.
 let vvVacationAdminRows=[];
