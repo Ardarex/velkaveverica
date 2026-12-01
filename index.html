@@ -212,7 +212,7 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
 </header>
 <main>
 <section id="homeView">
- <h1>Vitajte vo VEĽKEJ VEVERICI</h1><p class="sub">Jedno vstupné miesto pre interné systémy a služby.</p><p id="activeStaffLabel" class="small"></p><button class="secondary" onclick="logoutStaff()">Odhlásiť sa</button>
+ <h1>Vitajte vo VEĽKEJ VEVERICI</h1><p class="sub">Jedno vstupné miesto pre interné systémy a služby.</p><p id="activeStaffLabel" class="small"></p><button class="secondary" onclick="logoutStaff()">Odhlásiť sa</button> <button id="directorDashboardButton" class="primary hidden" onclick="openDirectorDashboard()">Prehľad riaditeľa / sekretariátu</button>
  <div id="adminCreatePanel" class="card span-12 hidden" style="margin:16px 0">
   <h2>Administrácia – vytvorenie účtov zamestnancov</h2>
   <p class="small">Vytvorí účty pre zamestnancov, ktorí ich ešte nemajú. Už existujúcim účtom heslo nezmení. Heslá sa zobrazia iba po vytvorení nových účtov.</p>
@@ -228,6 +228,11 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
   <div class="card tile span-12"><div class="ico">🌴</div><div><h2>Dovolenka</h2><p>Vyplňte žiadosť o dovolenku a vytlačte si tlačivo podľa papierového vzoru.</p><div class="actions"><button class="primary" onclick="openStaffForm('vacation')">Vyplniť žiadanku o dovolenku</button><button class="secondary" onclick="showStaffRecords('vacation')">Moje dovolenky</button><button class="secondary" onclick="setVacationEntitlement()">Pridať dni dovolenky</button><span id="vacationBalanceLabel" class="small"></span></div></div></div>
   <div class="card tile span-12"><div class="ico">🕒</div><div><h2>Náhradné voľno</h2><p>Vyplňte žiadosť o náhradné voľno a vytlačte si ju.</p><div class="actions"><button class="primary" onclick="openStaffForm('comp')">Vyplniť žiadosť o náhradné voľno</button><button class="secondary" onclick="showStaffRecords('comp')">Moje žiadosti</button></div></div></div>
   <div class="card tile span-12"><div class="ico">📅</div><div><h2>Nariadená práca v sobotu – nedeľu</h2><p>Vyplňte záznam o nariadenej práci podľa papierového vzoru a vytlačte ho.</p><div class="actions"><button class="primary" onclick="openStaffForm('weekend')">Vyplniť záznam o práci</button><button class="secondary" onclick="showStaffRecords('weekend')">Moje záznamy</button></div></div></div>
+</section>
+
+<section id="directorDashboardView" class="hidden">
+ <div class="rowhead"><div><h1>Prehľad riaditeľa a sekretariátu</h1><p class="sub">Evidencia nároku na dovolenku zamestnancov. Prístup má riaditeľ, sekretariát a administrátor.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
+ <div class="card"><h2>Nároky na dovolenku – zamestnanci</h2><p class="small">Sekretariát môže každému zamestnancovi doplniť nárok v dňoch vrátane polovíc dňa (napr. 0,5). Ak je nárok potrebné vyjadriť slovne, použite poznámku, napr. „alikvotná časť“. Prázdne políčko znamená, že údaj ešte nie je zadaný.</p><div id="vacationAdminStatus" class="small" aria-live="polite"></div><div id="vacationAdminList">Načítavam zamestnancov…</div></div>
 </section>
 
 <section id="requestView" class="hidden">
@@ -298,6 +303,10 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
     <tr><td>3.</td><td><input class="item-name" placeholder="Názov tovaru alebo služby"></td><td><input class="item-qty" type="number" min="0" step="0.01" value="1"></td><td><input class="item-net" type="number" min="0" step="0.01" placeholder="0,00"></td><td><input class="item-gross" type="number" min="0" step="0.01" placeholder="0,00"></td></tr>
    </tbody>
   </table>
+  <div class="actions" style="margin-top:10px">
+   <button class="secondary" type="button" id="addOrderItemBtn">+ Pridať ďalšiu položku</button>
+   <span class="small">Môžete pridať ľubovoľný počet položiek; každá má vlastné množstvo a ceny.</span>
+  </div>
   <div class="formgrid">
    <div class="field"><label for="delivery">Dodacia lehota</label><input id="delivery" placeholder="Napr. do 14 dní"></div>
    <div class="field"><label for="deliveryMethod">Spôsob dodávky</label><input id="deliveryMethod" placeholder="Napr. doručenie na adresu"></div>
@@ -476,14 +485,14 @@ async function vvLoadSnapshot(userId){
 }
 
 const vehicles={
- "FIAT":{ecv:"RV 955 BN",order:"54/2026"},
+ "FIAT":{ecv:"RV 955 BN",order:"55/2026"},
  "ŠKODA OCTAVIA":{ecv:"AA 464 PC",order:"82/2026"}
 };
 let requests=JSON.parse(localStorage.getItem("vv_requests")||"[]");
 let currentRole="employee";
 let editingRequestId=null;
 let editingOrderId=null;
-function showView(id){["homeView","requestView","secretaryView","printArea","orderView","ordersSecretaryView","orderPrintArea","suppliersView","staffFormView","staffRecordsView","staffPrintView","travelFormView","travelRecordsView","travelPrintView","accountantTravelView","accountingEditView","serviceReportFormView","serviceReportRecordsView","serviceReportPrintView"].forEach(x=>document.getElementById(x).classList.add("hidden"));document.getElementById(id).classList.remove("hidden");if(id==="secretaryView")renderRequests();window.scrollTo(0,0)}
+function showView(id){["homeView","directorDashboardView","requestView","secretaryView","printArea","orderView","ordersSecretaryView","orderPrintArea","suppliersView","staffFormView","staffRecordsView","staffPrintView","travelFormView","travelRecordsView","travelPrintView","accountantTravelView","accountingEditView","serviceReportFormView","serviceReportRecordsView","serviceReportPrintView"].forEach(x=>document.getElementById(x).classList.add("hidden"));document.getElementById(id).classList.remove("hidden");if(id==="secretaryView")renderRequests();window.scrollTo(0,0)}
 document.getElementById("roleSwitch").addEventListener("change",e=>{currentRole=e.target.value;document.getElementById("roleLabel").textContent="Režim: "+(currentRole==="secretary"?"Sekretariát":"Zamestnanec");showView(currentRole==="secretary"?"secretaryView":"homeView")});
 async function nextVehicleOrder(car){
  if(!car)return "";
@@ -658,6 +667,16 @@ function calcOrderTotal(changedInput){
 }
 document.getElementById("orderItems").addEventListener("input",e=>{if(e.target.matches(".item-net,.item-gross"))calcOrderTotal(e.target);else calcOrderTotal()});
 document.getElementById("orderItems").addEventListener("change",e=>{if(e.target.matches(".item-net,.item-gross"))calcOrderTotal(e.target)});
+function addOrderItem(){
+ const body=document.getElementById("orderItems");
+ const index=body.querySelectorAll("tr").length+1;
+ const tr=document.createElement("tr");
+ tr.innerHTML=`<td>${index}.</td><td><input class="item-name" placeholder="Názov tovaru alebo služby"></td><td><input class="item-qty" type="number" min="0" step="0.01" value="1"></td><td><input class="item-net" type="number" min="0" step="0.01" placeholder="0,00"></td><td><input class="item-gross" type="number" min="0" step="0.01" placeholder="0,00"></td>`;
+ body.appendChild(tr);
+ tr.querySelector(".item-name").focus();
+ calcOrderTotal();
+}
+document.getElementById("addOrderItemBtn").addEventListener("click",addOrderItem);
 document.getElementById("vatRate").addEventListener("change",()=>calcOrderTotal());
 document.getElementById("orderForm").addEventListener("reset",()=>setTimeout(()=>{document.getElementById("supplier").dispatchEvent(new Event("change"));document.getElementById("orderBankAccount").value="";vvUpdateOrderBankDetails();calcOrderTotal();vvRefreshNextOrderNumber()},0));
 async function vvRefreshNextOrderNumber(){
@@ -943,6 +962,8 @@ async function demoLogin(){
  document.getElementById("loginGate").style.display="none";
  document.getElementById("adminCreatePanel").classList.toggle("hidden",profile.role!=="admin");
  document.getElementById("roleLabel").textContent="Prihlásený: "+profile.full_name+" · "+profile.role;
+     document.getElementById("directorDashboardButton").classList.toggle("hidden",!(["admin","director","secretary"].includes(profile.role)));
+ document.getElementById("directorDashboardButton").classList.toggle("hidden",!(["admin","director","secretary"].includes(profile.role)));
  const roleSwitch=document.getElementById("roleSwitch");
  if(roleSwitch){roleSwitch.classList.add("hidden");}
  applyStaffProfile();
@@ -984,7 +1005,7 @@ function applyStaffProfile(){
  set("employeeName",loggedInStaff.full);
  set("orderRequester",loggedInStaff.full);
 }
-async function logoutStaff(){await supabaseClient.auth.signOut();loggedInStaff=null;document.getElementById("adminCreatePanel").classList.add("hidden");document.getElementById("loginGate").style.display="flex";document.getElementById("loginEmail").value="";document.getElementById("loginPassword").value="";document.getElementById("roleSwitch").classList.remove("hidden");}
+async function logoutStaff(){await supabaseClient.auth.signOut();loggedInStaff=null;document.getElementById("adminCreatePanel").classList.add("hidden");document.getElementById("directorDashboardButton").classList.add("hidden");document.getElementById("loginGate").style.display="flex";document.getElementById("loginEmail").value="";document.getElementById("loginPassword").value="";document.getElementById("roleSwitch").classList.remove("hidden");}
 function requireStaffProfile(){
  if(!loggedInStaff){document.getElementById("loginGate").style.display="flex";return false}
  return true;
@@ -1152,6 +1173,42 @@ function updateVacationBalance(){
  const total=Number(vacationEntitlements[id]||0),used=Number(vacationUsage[id]||0),el=document.getElementById("vacationBalanceLabel");
  if(el)el.textContent=`K dispozícii: ${(total-used).toLocaleString("sk-SK")} dní (čerpané ${used} z ${total})`;
 }
+// Spoločná evidencia nároku na dovolenku v Supabase pre sekretariát a riaditeľa.
+let vvVacationAdminRows=[];
+function canManageVacation(){return ["admin","director","secretary"].includes(loggedInStaff?.role);}
+async function openDirectorDashboard(){
+ if(!requireStaffProfile())return;
+ if(!canManageVacation()){alert("Prístup má iba riaditeľ, sekretariát a administrátor.");return;}
+ showView("directorDashboardView");
+ await loadVacationAdminDashboard();
+}
+async function loadVacationAdminDashboard(){
+ const el=document.getElementById("vacationAdminList"),status=document.getElementById("vacationAdminStatus");
+ if(!canManageVacation()){el.textContent="Nemáte oprávnenie.";return;}
+ el.textContent="Načítavam zamestnancov…";status.textContent="";
+ try{
+  const [{data:employees,error:empError},{data:entitlements,error:entError}]=await Promise.all([
+   supabaseClient.from("employees").select("id,full_name,email,role,is_active").eq("is_active",true).order("full_name"),
+   supabaseClient.from("gos_vacation_entitlements").select("employee_id,days,note,updated_at")
+  ]);
+  if(empError)throw empError;if(entError)throw entError;
+  const byId=Object.fromEntries((entitlements||[]).map(x=>[x.employee_id,x]));
+  vvVacationAdminRows=(employees||[]).map(e=>({...e,entitlement:byId[e.id]||null}));
+  el.innerHTML=vvVacationAdminRows.length?`<div style="overflow-x:auto"><table><thead><tr><th>Zamestnanec</th><th>Nárok v dňoch</th><th>Poznámka / slovné vyjadrenie</th><th>Uložiť</th></tr></thead><tbody>${vvVacationAdminRows.map((e,i)=>`<tr><td><b>${esc(e.full_name)}</b><br><span class="small">${esc(e.email||"")}</span></td><td><input aria-label="Nárok v dňoch pre ${esc(e.full_name)}" id="vac_days_${i}" type="number" min="0" step="0.5" placeholder="Doplniť" value="${e.entitlement?.days==null?"":esc(String(e.entitlement.days))}" style="max-width:130px"></td><td><input aria-label="Poznámka k nároku pre ${esc(e.full_name)}" id="vac_note_${i}" type="text" placeholder="Napr. alikvotná časť" value="${esc(e.entitlement?.note||"")}" style="min-width:190px;width:100%"></td><td><button class="primary" onclick="saveVacationEntitlementFor(${i})">Uložiť</button></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Nenašli sa aktívni zamestnanci.</div>';
+ }catch(err){console.error("Evidencia dovoleniek:",err);el.innerHTML='<div class="notice">Nepodarilo sa načítať spoločnú evidenciu. Skontrolujte, či ste spustili SQL nastavenie tabuľky gos_vacation_entitlements a jej RLS pravidiel.</div>';status.textContent=err.message||String(err);}
+}
+async function saveVacationEntitlementFor(index){
+ if(!canManageVacation())return;const e=vvVacationAdminRows[index];if(!e)return;
+ const raw=document.getElementById(`vac_days_${index}`).value.trim();const note=document.getElementById(`vac_note_${index}`).value.trim();
+ let days=null;if(raw!==""){const normalized=raw.replace(",",".");days=Number(normalized);if(!Number.isFinite(days)||days<0||!/^\d+(\.5)?$/.test(normalized)){alert("Zadajte počet dní v tvare 20, 20,5 alebo 0,5.");return;}}
+ const status=document.getElementById("vacationAdminStatus");
+ try{
+  const payload={employee_id:e.id,days,note,updated_at:new Date().toISOString(),updated_by:loggedInStaff.id};
+  const {error}=await supabaseClient.from("gos_vacation_entitlements").upsert(payload,{onConflict:"employee_id"});if(error)throw error;
+  status.textContent=`Uložené: ${e.full_name}.`;e.entitlement={days,note};
+ }catch(err){console.error(err);status.textContent="Uloženie sa nepodarilo: "+(err.message||String(err));alert("Nárok sa nepodarilo uložiť. Skontrolujte SQL tabuľku a oprávnenia.");}
+}
+
 const oldVacationSubmit=document.getElementById("staffForm").onsubmit;
 document.getElementById("staffForm").addEventListener("submit",e=>{
  if(activeStaffType!=="vacation")return;
