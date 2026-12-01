@@ -212,7 +212,7 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
 </header>
 <main>
 <section id="homeView">
- <h1>Vitajte vo VEĽKEJ VEVERICI</h1><p class="sub">Jedno vstupné miesto pre interné systémy a služby.</p><p id="activeStaffLabel" class="small"></p><button class="secondary" onclick="logoutStaff()">Odhlásiť sa</button> <button id="directorDashboardButton" class="primary hidden" onclick="openDirectorDashboard()">Dashboard riaditeľky</button> <button id="secretariatVacationButton" class="secondary hidden" onclick="openDirectorDashboard()">Sekretariát – evidencia dovoleniek</button>
+ <h1>Vitajte vo VEĽKEJ VEVERICI</h1><p class="sub">Jedno vstupné miesto pre interné systémy a služby.</p><p id="activeStaffLabel" class="small"></p><button class="secondary" onclick="logoutStaff()">Odhlásiť sa</button> <button id="directorDashboardButton" class="primary hidden" onclick="openDirectorDashboard()">Dashboard riaditeľky</button> <button id="secretariatVacationButton" class="secondary hidden" onclick="openSecretariatVacation()">Sekretariát – evidencia dovoleniek</button>
  <div id="adminCreatePanel" class="card span-12 hidden" style="margin:16px 0">
   <h2>Administrácia – vytvorenie účtov zamestnancov</h2>
   <p class="small">Vytvorí účty pre zamestnancov, ktorí ich ešte nemajú. Už existujúcim účtom heslo nezmení. Heslá sa zobrazia iba po vytvorení nových účtov.</p>
@@ -231,8 +231,21 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
 </section>
 
 <section id="directorDashboardView" class="hidden">
- <div class="rowhead"><div><h1>Riadiaci prehľad – dovolenky</h1><p class="sub">Samostatný pracovný prehľad riaditeľky, sekretariátu a administrátora. Sekretariát zapisuje nároky, zamestnanci ich vidia vo svojich účtoch.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
- <div class="card"><h2>Nároky na dovolenku – zamestnanci</h2><p class="small">Sekretariát môže každému zamestnancovi doplniť nárok v dňoch vrátane polovíc dňa (napr. 0,5). Ak je nárok potrebné vyjadriť slovne, použite poznámku, napr. „alikvotná časť“. Prázdne políčko znamená, že údaj ešte nie je zadaný.</p><div id="vacationAdminStatus" class="small" aria-live="polite"></div><div id="vacationAdminList">Načítavam zamestnancov…</div></div>
+ <div class="rowhead"><div><h1>Dashboard riaditeľky</h1><p class="sub">Informačný prehľad o chode organizácie. Slúži iba na zobrazenie a kontrolu údajov – bez schvaľovania a bez úprav.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
+ <div class="grid">
+  <div class="card span-6"><h2>🧾 Objednávky a financie</h2><p class="small">Prehľad objednávok, dodávateľov, položiek a celkových hodnôt.</p><button class="secondary" onclick="showView('ordersSecretaryView')">Zobraziť objednávky</button></div>
+  <div class="card span-6"><h2>🚗 Služobné vozidlá</h2><p class="small">Prehľad žiadaniek a plánovaného využitia vozidiel.</p><button class="secondary" onclick="showView('secretaryView')">Zobraziť žiadanky</button></div>
+  <div class="card span-6"><h2>🌴 Dovolenky</h2><p class="small">Prehľad nárokov a zostatkov dovoleniek zamestnancov.</p><div id="directorVacationOverview" class="small">Načítavam prehľad…</div></div>
+  <div class="card span-6"><h2>🕒 Náhradné voľno a víkendová práca</h2><p class="small">Prehľad evidovaných žiadostí a záznamov.</p><button class="secondary" onclick="showView('staffRecordsView')">Zobraziť evidenciu</button></div>
+  <div class="card span-6"><h2>🧳 Pracovné cesty</h2><p class="small">Prehľad cestovných príkazov a vyúčtovaní.</p><button class="secondary" onclick="showView('travelRecordsView')">Zobraziť cestovné príkazy</button></div>
+  <div class="card span-6"><h2>🛠️ Servisné správy</h2><p class="small">Prehľad správ zo služobných ciest.</p><button class="secondary" onclick="showView('serviceReportRecordsView')">Zobraziť správy</button></div>
+ </div>
+ <p class="small">Dashboard nezobrazuje schvaľovacie tlačidlá. Údaje, ktoré sú v súčasnosti uložené iba v osobných účtoch, nemusia predstavovať súhrn za celú organizáciu.</p>
+</section>
+
+<section id="secretariatVacationView" class="hidden">
+ <div class="rowhead"><div><h1>Sekretariát – evidencia dovoleniek</h1><p class="sub">Sekretariát zapisuje a upravuje nároky zamestnancov. Zamestnanci vidia svoje údaje vo vlastných účtoch.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
+ <div class="card"><h2>Nároky na dovolenku – zamestnanci</h2><p class="small">Možno zadať aj polovice dňa (napr. 0,5). Ak nárok ešte nie je presne určený, nechajte políčko prázdne a doplňte slovnú poznámku, napr. „alikvotná časť“.</p><div id="vacationAdminStatus" class="small" aria-live="polite"></div><div id="vacationAdminList">Načítavam zamestnancov…</div></div>
 </section>
 
 <section id="requestView" class="hidden">
@@ -492,7 +505,7 @@ let requests=JSON.parse(localStorage.getItem("vv_requests")||"[]");
 let currentRole="employee";
 let editingRequestId=null;
 let editingOrderId=null;
-function showView(id){["homeView","directorDashboardView","requestView","secretaryView","printArea","orderView","ordersSecretaryView","orderPrintArea","suppliersView","staffFormView","staffRecordsView","staffPrintView","travelFormView","travelRecordsView","travelPrintView","accountantTravelView","accountingEditView","serviceReportFormView","serviceReportRecordsView","serviceReportPrintView"].forEach(x=>document.getElementById(x).classList.add("hidden"));document.getElementById(id).classList.remove("hidden");if(id==="secretaryView")renderRequests();window.scrollTo(0,0)}
+function showView(id){["homeView","directorDashboardView","secretariatVacationView","requestView","secretaryView","printArea","orderView","ordersSecretaryView","orderPrintArea","suppliersView","staffFormView","staffRecordsView","staffPrintView","travelFormView","travelRecordsView","travelPrintView","accountantTravelView","accountingEditView","serviceReportFormView","serviceReportRecordsView","serviceReportPrintView"].forEach(x=>document.getElementById(x).classList.add("hidden"));document.getElementById(id).classList.remove("hidden");if(id==="secretaryView")renderRequests();window.scrollTo(0,0)}
 document.getElementById("roleSwitch").addEventListener("change",e=>{currentRole=e.target.value;document.getElementById("roleLabel").textContent="Režim: "+(currentRole==="secretary"?"Sekretariát":"Zamestnanec");showView(currentRole==="secretary"?"secretaryView":"homeView")});
 async function nextVehicleOrder(car){
  if(!car)return "";
@@ -1195,9 +1208,29 @@ let vvVacationAdminRows=[];
 function canManageVacation(){return ["admin","director","secretary"].includes(loggedInStaff?.role);}
 async function openDirectorDashboard(){
  if(!requireStaffProfile())return;
- if(!canManageVacation()){alert("Prístup má iba riaditeľ, sekretariát a administrátor.");return;}
+ if(!["admin","director"].includes(loggedInStaff?.role)){alert("Prístup má iba riaditeľka a administrátor.");return;}
  showView("directorDashboardView");
+ await loadDirectorVacationOverview();
+}
+async function openSecretariatVacation(){
+ if(!requireStaffProfile())return;
+ if(!["admin","secretary"].includes(loggedInStaff?.role)){alert("Prístup má iba sekretariát a administrátor.");return;}
+ showView("secretariatVacationView");
  await loadVacationAdminDashboard();
+}
+async function loadDirectorVacationOverview(){
+ const el=document.getElementById("directorVacationOverview");if(!el)return;
+ try{
+  const [{data:employees,error:empError},{data:entitlements,error:entError}]=await Promise.all([
+   supabaseClient.from("employees").select("id").eq("is_active",true),
+   supabaseClient.from("gos_vacation_entitlements").select("employee_id,days,note")
+  ]);
+  if(empError)throw empError;if(entError)throw entError;
+  const rows=employees||[], byId=Object.fromEntries((entitlements||[]).map(x=>[x.employee_id,x]));
+  const set=rows.filter(x=>byId[x.id]);
+  const missing=rows.length-set.length;
+  el.textContent=`Zamestnanci s evidovaným nárokom: ${set.length} z ${rows.length}. ${missing?`Bez zadaného nároku: ${missing}.`:"Všetci majú zadaný nárok."}`;
+ }catch(err){console.error("Prehľad dovoleniek:",err);el.textContent="Prehľad dovoleniek sa nepodarilo načítať. Skontrolujte databázové oprávnenia.";}
 }
 async function loadVacationAdminDashboard(){
  const el=document.getElementById("vacationAdminList"),status=document.getElementById("vacationAdminStatus");
