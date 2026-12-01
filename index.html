@@ -212,7 +212,7 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
 </header>
 <main>
 <section id="homeView">
- <h1>Vitajte vo VEĽKEJ VEVERICI</h1><p class="sub">Jedno vstupné miesto pre interné systémy a služby.</p><p id="activeStaffLabel" class="small"></p><button class="secondary" onclick="logoutStaff()">Odhlásiť sa</button> <button id="directorDashboardButton" class="primary hidden" onclick="openDirectorDashboard()">Prehľad riaditeľa / sekretariátu</button>
+ <h1>Vitajte vo VEĽKEJ VEVERICI</h1><p class="sub">Jedno vstupné miesto pre interné systémy a služby.</p><p id="activeStaffLabel" class="small"></p><button class="secondary" onclick="logoutStaff()">Odhlásiť sa</button> <button id="directorDashboardButton" class="primary hidden" onclick="openDirectorDashboard()">Prehľad riaditeľa / sekretariátu / administrátora</button>
  <div id="adminCreatePanel" class="card span-12 hidden" style="margin:16px 0">
   <h2>Administrácia – vytvorenie účtov zamestnancov</h2>
   <p class="small">Vytvorí účty pre zamestnancov, ktorí ich ešte nemajú. Už existujúcim účtom heslo nezmení. Heslá sa zobrazia iba po vytvorení nových účtov.</p>
@@ -231,7 +231,7 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
 </section>
 
 <section id="directorDashboardView" class="hidden">
- <div class="rowhead"><div><h1>Prehľad riaditeľa a sekretariátu</h1><p class="sub">Evidencia nároku na dovolenku zamestnancov. Prístup má riaditeľ, sekretariát a administrátor.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
+ <div class="rowhead"><div><h1>Prehľad riaditeľa, sekretariátu a administrátora</h1><p class="sub">Evidencia nároku na dovolenku zamestnancov. Prístup má riaditeľ, sekretariát a administrátor.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
  <div class="card"><h2>Nároky na dovolenku – zamestnanci</h2><p class="small">Sekretariát môže každému zamestnancovi doplniť nárok v dňoch vrátane polovíc dňa (napr. 0,5). Ak je nárok potrebné vyjadriť slovne, použite poznámku, napr. „alikvotná časť“. Prázdne políčko znamená, že údaj ešte nie je zadaný.</p><div id="vacationAdminStatus" class="small" aria-live="polite"></div><div id="vacationAdminList">Načítavam zamestnancov…</div></div>
 </section>
 
@@ -1039,6 +1039,8 @@ initStaffLogin();
      currentRole=profile.role;
      document.getElementById("loginGate").style.display="none";
      document.getElementById("adminCreatePanel").classList.toggle("hidden",profile.role!=="admin");
+     const dashboardButton=document.getElementById("directorDashboardButton");
+     if(dashboardButton)dashboardButton.classList.toggle("hidden",!( ["admin","director","secretary"].includes(profile.role) ));
      document.getElementById("roleLabel").textContent="Prihlásený: "+profile.full_name+" · "+profile.role;
      document.getElementById("roleSwitch").classList.add("hidden");
      applyStaffProfile();
