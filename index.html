@@ -131,7 +131,24 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
  body.travel-print main>section#travelPrintView{display:block!important;padding:0!important;margin:0!important}
  body.travel-print main>section:not(#travelPrintView){display:none!important}
  body.travel-print #travelPrintView .actions{display:none!important}
- .travel-sheet{width:210mm;height:148.5mm;box-sizing:border-box;padding:5mm 8mm;overflow:hidden;color:#111;font:7.2pt Arial,sans-serif;break-inside:avoid;page-break-inside:avoid}
+ .travel-sheet{width:210mm;height:297mm;box-sizing:border-box;padding:12mm 14mm;overflow:hidden;color:#111;font:10pt Arial,sans-serif;break-inside:avoid;page-break-inside:avoid;page-break-after:always;position:relative}
+ .travel-sheet:last-child{page-break-after:auto}
+ .travel-front .travel-table th,.travel-front .travel-table td{font-size:8pt;padding:2mm}
+ .travel-front .travel-line{min-height:7mm;padding:1mm}
+ .travel-front .travel-grid{gap:3mm 6mm}
+ .travel-front .travel-signs{margin-top:12mm;gap:6mm;font-size:8pt}
+ .travel-original-section{font-size:7.5pt;margin-top:3mm;line-height:1.35}
+ .travel-accounting-grid{display:grid;grid-template-columns:1fr 1fr;gap:2mm;margin:2mm 0}
+ .travel-original-signs{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:4mm;font-size:7pt;text-align:center}
+ .travel-original-signs span{border-top:1px solid #333;padding-top:1.5mm;min-height:10mm}
+ .travel-back-org{text-align:center;font-size:10pt;margin-bottom:12mm}
+ .travel-back h2{text-align:center;font-size:14pt;margin:0 0 14mm}
+ .travel-back-line{border-bottom:1px dotted #333;min-height:12mm;margin:4mm 0;padding:2mm 0}
+ .travel-back-report{margin-top:8mm;font-size:9pt}
+ .travel-back-report>div{border-bottom:1px dotted #333;min-height:95mm;margin-top:4mm;white-space:pre-wrap}
+ .travel-back-sign{display:flex;justify-content:space-between;margin-top:15mm;gap:12mm}
+ .travel-back-sign span{flex:1;border-top:1px solid #333;padding-top:2mm;text-align:center;min-height:12mm}
+ .travel-back-note{position:absolute;bottom:12mm;left:14mm;right:14mm;font-size:8pt}
  .travel-sheet h2{text-align:center;font-size:10pt;margin:0 0 2mm}
  .travel-sheet h3{font-size:7.5pt;margin:1.5mm 0 1mm}
  .travel-grid{display:grid;grid-template-columns:1fr 1fr;gap:1mm 4mm}
@@ -147,7 +164,7 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
  .service-report-paper .report-line{border-bottom:1px dotted #333;min-height:5mm;margin:1.5mm 0}
  .service-report-paper .report-results{height:35mm;border-bottom:1px dotted #333;margin-top:2mm;white-space:pre-wrap}
  .service-report-paper .report-line{min-height:4mm}
- .travel-print-stack{width:210mm;height:297mm;display:flex;flex-direction:column;overflow:hidden}
+ .travel-print-stack{width:210mm;display:block;overflow:visible}
 }
  
 @media print{
@@ -416,7 +433,7 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
 
 <section id="travelFormView" class="hidden">
  <div class="rowhead"><div><h1>Cestovný príkaz</h1><p class="sub">Zamestnanec vyplní zakrúžkované údaje. Účtovné polia zostávajú prázdne pre účtovníčku.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
- <form id="travelForm" class="card">
+ <form id="travelForm" class="card" novalidate>
   <h3>Zamestnanec a pracovné údaje</h3><div class="formgrid">
    <div class="field"><label>Priezvisko, meno, titul</label><input id="tr_employee" readonly></div>
    <div class="field"><label>Osobné číslo</label><input id="tr_personal"></div>
@@ -438,6 +455,16 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
    <div class="field"><label>Vyplatený dňa</label><input id="tr_advance_date" type="date"></div>
    <div class="field"><label>Pokladničný doklad číslo</label><input id="tr_receipt"></div>
   </div>
+  <h3>Zadná strana – vyúčtovanie pracovnej cesty</h3>
+  <p class="small">Tieto údaje sa vytlačia na zadnú stranu cestovného príkazu. Dátum v Rožňave sa doplní automaticky.</p>
+  <div class="formgrid">
+   <div class="field"><label>Vykonal dní / v nociach</label><input id="tr_actual_days" placeholder="Napr. 1 deň / 0 nocí"></div>
+   <div class="field"><label>Služobnú cestu do</label><input id="tr_trip_to" placeholder="Doplní sa podľa trasy, môžete upraviť"></div>
+   <div class="field full"><label>Za účelom</label><input id="tr_trip_purpose" placeholder="Doplní sa podľa účelu cesty, môžete upraviť"></div>
+   <div class="field full"><label>Správa o výsledkoch jednania (uviesť s kým bolo jednané, prejednávaná problematika, závery, resp. dojednania)</label><textarea id="tr_report_results" rows="4"></textarea></div>
+   <div class="field"><label>V Rožňave dňa</label><input id="tr_place_date" type="date"></div>
+   <div class="field"><label>Podpis zamestnanca (meno)</label><input id="tr_employee_signature"></div>
+  </div>
   <div class="notice" id="travelAllowancePreview">Stravné sa vypočíta podľa trvania cesty: 5–12 hod. 9,30 €, nad 12–18 hod. 13,80 €, nad 18 hod. 20,60 €.</div>
   <div class="actions"><button class="primary" type="submit">Uložiť a vytlačiť cestovný príkaz</button></div>
  </form>
@@ -445,11 +472,11 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
 <section id="travelRecordsView" class="hidden">
  <div class="rowhead"><div><h1>Moje cestovné príkazy</h1><button class="secondary" onclick="showView('homeView')">← Späť</button></div></div><div class="card"><div id="travelRecordsList"></div></div>
 </section>
-<section id="travelPrintView" class="hidden"><div id="travelPrintContent"></div><div class="actions no-print"><button class="primary" onclick="window.print()">Tlačiť cestovný príkaz – predná strana</button><button class="secondary" onclick="showView('homeView')">Späť</button></div></section>
+<section id="travelPrintView" class="hidden"><div id="travelPrintContent"></div><div class="actions no-print"><button class="primary" onclick="window.print()">Tlačiť cestovný príkaz – obe strany</button><button class="secondary" onclick="showView('homeView')">Späť</button></div></section>
 
 <section id="staffFormView" class="hidden">
  <div class="rowhead"><div><h1 id="staffFormTitle">Formulár</h1><p class="sub">Vyplňte údaje a formulár si môžete vytlačiť. Tieto formuláre sa neposielajú na schválenie sekretariátu.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
- <form id="staffForm" class="card"><div id="staffFormFields" class="formgrid"></div>
+ <form id="staffForm" class="card" novalidate><div id="staffFormFields" class="formgrid"></div>
  <div class="actions"><button class="primary" type="submit">Uložiť a zobraziť tlač</button><button class="secondary" type="button" onclick="showView('homeView')">Zrušiť</button></div></form>
 </section>
 <section id="staffRecordsView" class="hidden">
@@ -631,7 +658,7 @@ function printRequest(r){
   <div class="paper-row">${field("Vyúčtuje na vrub","GOS")}${field("Meno vodiča",r.driverName||"")}</div>
   <div class="paper-row">${field("Poznámka žiadateľa",r.notes)}${field("Druh vozidla",r.car)}</div>
   <div class="paper-row">
-   ${field("Dátum a podpis žiadateľa",r.requesterSign)}
+   ${field("Dátum a podpis žiadateľa",`${new Date().toLocaleDateString("sk-SK")}  ${r.requesterSign||""}`)}
    <div class="paper-field"><b>Dátum a podpis schvaľujúceho</b><div class="value"></div></div>
   </div>
   <div class="paper-row">
@@ -907,7 +934,7 @@ const staffTemplates={
   ["year","Žiadosť o dovolenku na zotavenie za kalendárny rok","number",true],["from","Od","date",true],["to","Do","date",true],["return","Vrátane / návrat","text",false],["days","Počet pracovných dní","number",true],["place","Miesto pobytu na dovolenke","text",false]
  ]},
  comp:{title:"Žiadosť o náhradné voľno",fields:[
-  ["employee","Zamestnanec","text",true],["reason","Žiadam o náhradné voľno za","text",true],["from","Od","date",true],["to","Do","date",true],["days","Spolu dní","number",true],["place","Miesto pobytu na náhradnom voľne","text",false],["date","Dátum žiadosti","date",true],["employeeSign","Podpis zamestnanca (meno)","text",false]
+  ["employee","Zamestnanec","text",true],["from","Od","date",true],["to","Do","date",true],["days","Spolu dní","number",true],["place","Miesto pobytu na náhradnom voľne","text",false],["date","Dátum žiadosti","date",true],["employeeSign","Podpis zamestnanca (meno)","text",false]
  ]},
  weekend:{title:"Nariadená práca v sobotu – nedeľu",fields:[
   ["employee","Zamestnanec","text",true],["dayType","Deň práce","select",true],["day","Dátum","date",true],["performance","Výkon práce","text",true],["details","Opis / miesto výkonu práce","text",false],["from","Práca trvala od","time",true],["to","Do","time",true],["hours","Spolu hodín","number",false],["report","Správu o vykonanej práci prevzal/a","text",false],["reportDate","Dňa (prevzatie správy)","date",false]
@@ -916,8 +943,9 @@ const staffTemplates={
 function openStaffForm(type,id=null){
  activeStaffType=type;editingStaffId=id;const t=staffTemplates[type],record=id?staffRecords.find(x=>x.id===id):null;
  document.getElementById("staffFormTitle").textContent=t.title;
- document.getElementById("staffFormFields").innerHTML=t.fields.map(([key,label,input,required])=>`<div class="field ${["reason","place","performance","details"].includes(key)?"full":""}"><label for="sf_${key}">${label}${required?" *":""}</label>${input==="select"?`<select id="sf_${key}" ${required?"required":""}><option value="">Vyberte deň</option><option value="Sobota" ${record?.data?.[key]==="Sobota"?"selected":""}>Sobota</option><option value="Nedeľa" ${record?.data?.[key]==="Nedeľa"?"selected":""}>Nedeľa</option></select>`:`<input id="sf_${key}" type="${input}" ${required?"required":""} value="${esc(record?.data?.[key]||"")}">`}</div>`).join("");
+ document.getElementById("staffFormFields").innerHTML=t.fields.map(([key,label,input,required])=>`<div class="field ${["reason","place","performance","details"].includes(key)?"full":""}"><label for="sf_${key}">${label}</label>${input==="select"?`<select id="sf_${key}" ><option value="">Vyberte deň</option><option value="Sobota" ${record?.data?.[key]==="Sobota"?"selected":""}>Sobota</option><option value="Nedeľa" ${record?.data?.[key]==="Nedeľa"?"selected":""}>Nedeľa</option></select>`:`<input id="sf_${key}" type="${input}"  value="${esc(record?.data?.[key]||(["date","reportDate"].includes(key)?vvToday():"") )}">`}</div>`).join("");
  showView("staffFormView");
+ if(!record){applyStaffProfile();}
 }
 document.getElementById("staffForm").addEventListener("submit",e=>{
  e.preventDefault();const t=staffTemplates[activeStaffType],data={};
@@ -1015,14 +1043,47 @@ async function createEmployeeAccounts(){
  }finally{btn.disabled=false;}
 }
 function copyCreatedCredentials(){if(window.lastCreatedCredentials)navigator.clipboard.writeText(window.lastCreatedCredentials).then(()=>alert("Prihlasovacie údaje sú skopírované."),()=>alert("Kopírovanie sa nepodarilo. Označte a skopírujte tabuľku ručne."));}
+const vvStaffMeta={
+ "Martin Balog":{personalNo:"170",department:"Oddelenie kultúrno-osvetovej činnosti"},
+ "Eva Čabrová":{personalNo:"151",department:"Oddelenie kultúrno-osvetovej činnosti"},
+ "Martina Huďová":{personalNo:"166",department:"Úsek ekonomicko-prevádzkovej činnosti"},
+ "Mária Hlaváčová":{personalNo:"123",department:"Oddelenie kultúrno-osvetovej činnosti"},
+ "Anežka Kleinová":{personalNo:"30",department:"Riaditeľka"},
+ "Renáta Kseničová":{personalNo:"149",department:"Oddelenie kultúrno-osvetovej činnosti"},
+ "Miroslava Malčeková":{personalNo:"163",department:"Úsek ekonomicko-prevádzkovej činnosti"},
+ "Silvia Makarová":{personalNo:"171",department:"Oddelenie kultúrno-osvetovej činnosti"},
+ "Peter Novotný":{personalNo:"143",department:"Oddelenie kultúrno-osvetovej činnosti"},
+ "Sandra Petríková":{personalNo:"167",department:"Oddelenie kultúrno-osvetovej činnosti"},
+ "Michaela Poláková":{personalNo:"172",department:"Úsek ekonomicko-prevádzkovej činnosti"},
+ "Viktória Rigó":{personalNo:"164",department:"Oddelenie kultúrno-osvetovej činnosti"},
+ "Viera Szőllősová":{personalNo:"152",department:"Úsek ekonomicko-prevádzkovej činnosti"},
+ "Tibor Szabó":{personalNo:"173",department:"Úsek astronomickej činnosti"}
+};
+function vvCurrentStaffMeta(){
+ const full=loggedInStaff?.full||"";
+ const short=full.replace(/^(Mgr\\. art\\.|Mgr\\.|Ing\\.|Bc\\.)\\s*/,"");
+ return vvStaffMeta[short]||{};
+}
+function vvToday(){
+ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
 function applyStaffProfile(){
  if(!loggedInStaff)return;
- const set=(id,val)=>{const el=document.getElementById(id);if(el && (!el.value || id==="requester" || id==="requesterSign"))el.value=val||""};
- set("requester",loggedInStaff.full);
- set("requesterSign",loggedInStaff.full);
- set("requesterName",loggedInStaff.full);
- set("employeeName",loggedInStaff.full);
- set("orderRequester",loggedInStaff.full);
+ const meta=vvCurrentStaffMeta();
+ const set=(id,val,force=false)=>{const el=document.getElementById(id);if(el && (force||!el.value))el.value=val||""};
+ set("requester",loggedInStaff.full,true);
+ set("requesterSign",loggedInStaff.full,true);
+ set("requesterName",loggedInStaff.full,true);
+ set("employeeName",loggedInStaff.full,true);
+ set("orderRequester",loggedInStaff.full,true);
+ set("tr_employee",loggedInStaff.full,true);
+ set("tr_employee_signature",loggedInStaff.full,true);
+ set("tr_department",meta.department||loggedInStaff.department||"",true);
+ set("tr_personal",meta.personalNo||"",true);
+ set("tr_phone",loggedInStaff.phone||"",true);
+ set("sf_employee",loggedInStaff.full,true);
+ set("sf_department",meta.department||loggedInStaff.department||"",true);
+ set("sf_personalNo",meta.personalNo||"",true);
 }
 async function logoutStaff(){await supabaseClient.auth.signOut();loggedInStaff=null;document.getElementById("adminCreatePanel").classList.add("hidden");document.getElementById("directorDashboardButton").classList.add("hidden");document.getElementById("secretariatVacationButton")?.classList.add("hidden");document.getElementById("loginGate").style.display="flex";document.getElementById("loginEmail").value="";document.getElementById("loginPassword").value="";document.getElementById("roleSwitch").classList.remove("hidden");}
 function requireStaffProfile(){
@@ -1040,7 +1101,8 @@ const oldRequestShowView=window.showView;
 window.showView=function(id){
  if(["requestView","orderView","staffFormView"].includes(id) && !requireStaffProfile())return;
  oldRequestShowView(id);
- if(id==="requestView" || id==="orderView")applyStaffProfile();
+ if(id==="requestView" || id==="orderView" || id==="travelFormView")applyStaffProfile();
+ if(id==="travelFormView"){const d=vvToday();const dateEl=document.getElementById("tr_place_date");if(dateEl&&!dateEl.value)dateEl.value=d;}
  if(id==="orderView" && !editingOrderId)vvRefreshNextOrderNumber();
 };
 initStaffLogin();
@@ -1096,6 +1158,12 @@ function openTravelOrder(id=null){
  document.getElementById("tr_work_from").value=d.workFrom||"";
  document.getElementById("tr_work_to").value=d.workTo||"";
  ["companions","vehicle","estimated","advance","advance_date","receipt"].forEach(k=>document.getElementById("tr_"+k).value=d[k]||"");
+ document.getElementById("tr_actual_days").value=d.actualDays||"";
+ document.getElementById("tr_trip_to").value=d.tripTo||"";
+ document.getElementById("tr_trip_purpose").value=d.tripPurpose||"";
+ document.getElementById("tr_report_results").value=d.reportResults||"";
+ document.getElementById("tr_place_date").value=d.placeDate||new Date().toISOString().slice(0,10);
+ document.getElementById("tr_employee_signature").value=d.employeeSignature||loggedInStaff.full;
  document.getElementById("travelLegs").innerHTML="";
  (d.legs?.length?d.legs:[{}]).forEach(addTravelLeg);
  showView("travelFormView");
@@ -1154,7 +1222,9 @@ document.getElementById("travelForm").addEventListener("submit",e=>{
  const dailyAllowance=calculateDailyAllowances(firstDeparture,lastArrival);
  const totalHours=dailyAllowance.totalHours;
  const allowance=dailyAllowance.total;
- const d={employee:loggedInStaff.full,personal:document.getElementById("tr_personal").value,address:document.getElementById("tr_address").value,department:document.getElementById("tr_department").value,phone:document.getElementById("tr_phone").value,workFrom:document.getElementById("tr_work_from").value,workTo:document.getElementById("tr_work_to").value,legs,companions:document.getElementById("tr_companions").value,vehicle:document.getElementById("tr_vehicle").value,estimated:document.getElementById("tr_estimated").value,advance:document.getElementById("tr_advance").value,advance_date:document.getElementById("tr_advance_date").value,receipt:document.getElementById("tr_receipt").value,totalHours,allowance,dailyAllowance:dailyAllowance.days};
+ const derivedDestinations=legs.flatMap(l=>l.destinations||[]).filter(Boolean).join(", ");
+ const derivedPurposes=[...new Set(legs.map(l=>l.purpose).filter(Boolean))].join("; ");
+ const d={employee:loggedInStaff.full,personal:document.getElementById("tr_personal").value,address:document.getElementById("tr_address").value,department:document.getElementById("tr_department").value,phone:document.getElementById("tr_phone").value,workFrom:document.getElementById("tr_work_from").value,workTo:document.getElementById("tr_work_to").value,legs,companions:document.getElementById("tr_companions").value,vehicle:document.getElementById("tr_vehicle").value,estimated:document.getElementById("tr_estimated").value,advance:document.getElementById("tr_advance").value,advance_date:document.getElementById("tr_advance_date").value,receipt:document.getElementById("tr_receipt").value,actualDays:document.getElementById("tr_actual_days").value,tripTo:document.getElementById("tr_trip_to").value||derivedDestinations,tripPurpose:document.getElementById("tr_trip_purpose").value||derivedPurposes,reportResults:document.getElementById("tr_report_results").value,placeDate:document.getElementById("tr_place_date").value||new Date().toISOString().slice(0,10),employeeSignature:document.getElementById("tr_employee_signature").value||loggedInStaff.full,totalHours,allowance,dailyAllowance:dailyAllowance.days};
  const old=travelEditingId?travelRecords.find(x=>x.id===travelEditingId):null;
  const item={id:old?.id||"CP-"+Date.now(),employeeId:loggedInStaff.id,data:d,created:old?.created||new Date().toISOString()};
  if(old)travelRecords[travelRecords.findIndex(x=>x.id===old.id)]=item;else travelRecords.unshift(item);
@@ -1166,11 +1236,22 @@ function dailyAllowanceRows(rows){return rows}
 function renderTravelPrint(item){
   const d=item.data,legs=d.legs||[];
   const frontRows=legs.map((l,i)=>`<tr><td>${i+1}. ${esc(l.start)}<br>${esc(l.depart)}</td><td>${(l.destinations||[l.destination]).map(x=>esc(x)).join("<br>")}</td><td>${esc(l.purpose)}</td><td>${esc(l.end)}<br>${esc(l.arrive)}</td></tr>`).join("");
-  const front=`<div class="travel-sheet"><h2>CESTOVNÝ PRÍKAZ</h2><div class="travel-grid"><div class="travel-line">Zamestnávateľ: Gemerské osvetové stredisko Rožňava</div><div class="travel-line">Osobné číslo: ${esc(d.personal)}</div><div class="travel-line">1. Priezvisko, meno, titul: ${esc(d.employee)}</div><div class="travel-line">Útvar: ${esc(d.department)}</div><div class="travel-line">2. Bydlisko: ${esc(d.address)}</div><div class="travel-line">Telefón, klapka: ${esc(d.phone)}</div><div class="travel-line">Normálny pracovný čas: ${esc(d.workFrom)} – ${esc(d.workTo)}</div></div>
+  const front=`<div class="travel-sheet travel-front"><h2>CESTOVNÝ PRÍKAZ</h2><div class="travel-grid"><div class="travel-line">Zamestnávateľ: Gemerské osvetové stredisko Rožňava</div><div class="travel-line">Osobné číslo: ${esc(d.personal)}</div><div class="travel-line">1. Priezvisko, meno, titul: ${esc(d.employee)}</div><div class="travel-line">Útvar: ${esc(d.department)}</div><div class="travel-line">2. Bydlisko: ${esc(d.address)}</div><div class="travel-line">Telefón, klapka: ${esc(d.phone)}</div><div class="travel-line">Normálny pracovný čas: ${esc(d.workFrom)} – ${esc(d.workTo)}</div></div>
   <h3>Začiatok a priebeh cesty / miesto výkonu práce / účel / koniec cesty</h3><table class="travel-table"><thead><tr><th>Začiatok cesty (miesto, dátum, hod.)</th><th>Miesto výkonu práce</th><th>Účel cesty</th><th>Koniec cesty (miesto, dátum)</th></tr></thead><tbody>${frontRows}</tbody></table>
   <div class="travel-line">3. Spolucestujúci: ${esc(d.companions)}</div><div class="travel-line">4. Určený dopravný prostriedok: ${esc(d.vehicle)}</div><div class="travel-line">5. Predpokladaná čiastka výdavkov EUR: ${esc(d.estimated)}</div><div class="travel-line">6. Povolený preddavok EUR: ${esc(d.advance)} &nbsp; Vyplatený dňa: ${esc(d.advance_date)} &nbsp; Pokl. doklad číslo: ${esc(d.receipt)}</div>
-  <p class="travel-small">Vyplatenie preddavku, súhlasy a schválenie – doplní príslušná osoba.</p><div class="travel-signs"><div>Podpis pokladníka</div><div>Súhlas zamestnanca §57 ZP</div><div>Dátum a podpis zamestnanca oprávneného na povolenie cesty</div><div>Podpis zamestnanca</div></div></div>`;
-  document.getElementById("travelPrintContent").innerHTML=front;
+  <div class="travel-original-section"><b>7. Správa o výsledku pracovnej cesty bola podaná dňa:</b> ____________________<br><b>So spôsobom vykonania súhlasí:</b> __________________________________________</div>
+  <div class="travel-original-section"><b>8. VÝDAVKOVÝ – PRÍJMOVÝ POKLADNIČNÝ DOKLAD</b><div class="travel-accounting-grid"><span>Účtovaná náhrada bola upravená na: __________ EUR</span><span>Slovom EUR: ______________________________</span><span>Vyplatený preddavok EUR: __________</span><span>Doplatok – Preplatok EUR: __________</span></div><b>Účtovací predpis</b><table class="travel-table"><thead><tr><th>Má dať</th><th>Dal</th><th>Čiastka</th><th>Stredisko</th><th>Zákazka</th></tr></thead><tbody><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr></tbody></table><div>Poznámka o zaúčtovaní: __________________________________________________</div></div>
+  <div class="travel-original-signs"><span>Dátum a podpis zamestnanca (prevzatie zúčtovania)</span><span>Dátum a podpis pokladníka</span><span>Schválil (dátum a podpis)</span></div>
+  <div class="travel-small">Stravné vypočítané podľa trvania cesty: ${money(d.allowance)} EUR</div></div>`;
+  const back=`<div class="travel-sheet travel-back"><div class="travel-back-org">Gemerské osvetové stredisko Rožňava</div><h2>CESTOVNÝ PRÍKAZ – VYÚČTOVANIE PRACOVNEJ CESTY</h2>
+   <div class="travel-back-line"><b>Zamestnanec:</b> ${esc(d.employee)}</div>
+   <div class="travel-back-line"><b>Vykonal dní / v nociach:</b> ${esc(d.actualDays)}</div>
+   <div class="travel-back-line"><b>Služobnú cestu do:</b> ${esc(d.tripTo||legs.flatMap(l=>l.destinations||[]).filter(Boolean).join(", "))}</div>
+   <div class="travel-back-line"><b>Za účelom:</b> ${esc(d.tripPurpose||[...new Set(legs.map(l=>l.purpose).filter(Boolean))].join("; "))}</div>
+   <div class="travel-back-report"><b>Správa o výsledkoch jednania: (uviesť s kým bolo jednané, prejednávaná problematika, závery, resp. dojednania)</b><div>${esc(d.reportResults).replace(/\n/g,"<br>")}</div></div>
+   <div class="travel-back-sign"><span>V Rožňave dňa: ${esc(d.placeDate?new Date(d.placeDate+"T12:00:00").toLocaleDateString("sk-SK"):new Date().toLocaleDateString("sk-SK"))}</span><span>Podpis zamestnanca: ${esc(d.employeeSignature||d.employee)}</span></div>
+   <div class="travel-back-note">Vyúčtovanie pracovnej cesty a pokladničný doklad sú uvedené na prednej strane cestovného príkazu.</div></div>`;
+  document.getElementById("travelPrintContent").innerHTML=`<div class="travel-print-stack">${front}${back}</div>`;
   document.body.classList.add("travel-print");showView("travelPrintView");
 }
 function showTravelRecords(){
