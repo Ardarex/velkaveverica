@@ -1228,7 +1228,7 @@ async function loadDirectorVacationOverview(){
  const el=document.getElementById("directorVacationOverview");if(!el)return;
  try{
   const [{data:employees,error:empError},{data:entitlements,error:entError}]=await Promise.all([
-   supabaseClient.from("employees").select("id").eq("is_active",true),
+   supabaseClient.rpc("gos_list_vacation_employees"),
    supabaseClient.from("gos_vacation_entitlements").select("employee_id,days,note")
   ]);
   if(empError)throw empError;if(entError)throw entError;
@@ -1244,7 +1244,7 @@ async function loadVacationAdminDashboard(){
  el.textContent="Načítavam zamestnancov…";status.textContent="";
  try{
   const [{data:employees,error:empError},{data:entitlements,error:entError}]=await Promise.all([
-   supabaseClient.from("employees").select("id,full_name,email,role,is_active").eq("is_active",true).order("full_name"),
+   supabaseClient.rpc("gos_list_vacation_employees"),
    supabaseClient.from("gos_vacation_entitlements").select("employee_id,days,note,updated_at")
   ]);
   if(empError)throw empError;if(entError)throw entError;
