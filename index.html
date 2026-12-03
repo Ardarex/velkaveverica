@@ -207,6 +207,37 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
 }
 
 
+/* Finálne nastavenie: cestovný príkaz sa tlačí ako dve samostatné strany A4. */
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  body.travel-print { margin: 0 !important; padding: 0 !important; }
+  body.travel-print #travelPrintView {
+    display: block !important; position: static !important;
+    width: 210mm !important; margin: 0 !important; padding: 0 !important;
+  }
+  body.travel-print #travelPrintContent,
+  body.travel-print .travel-print-stack {
+    display: block !important; width: 210mm !important;
+    height: auto !important; margin: 0 !important; padding: 0 !important;
+    overflow: visible !important;
+  }
+  body.travel-print .travel-sheet {
+    display: block !important; width: 210mm !important; height: 297mm !important;
+    min-height: 297mm !important; max-height: 297mm !important;
+    box-sizing: border-box !important; overflow: hidden !important;
+    break-inside: avoid !important; page-break-inside: avoid !important;
+    margin: 0 !important;
+  }
+  body.travel-print .travel-front {
+    break-after: page !important; page-break-after: always !important;
+  }
+  body.travel-print .travel-back {
+    break-before: auto !important; page-break-before: auto !important;
+    break-after: auto !important; page-break-after: auto !important;
+  }
+  body.travel-print #travelPrintView .actions { display: none !important; }
+}
+
 /* Oprava tlače cestovného príkazu – zadná strana s vyúčtovaním */
 @media print {
   body.travel-print #travelPrintView { display:block !important; }
