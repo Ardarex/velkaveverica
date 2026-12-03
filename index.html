@@ -205,6 +205,37 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
   .order-paper .system-print-note, .order-paper .print-system-footer,
   .printcopy .system-print-note, .printcopy .print-system-footer { display: none !important; }
 }
+
+
+/* Oprava tlače cestovného príkazu – zadná strana s vyúčtovaním */
+@media print {
+  body.travel-print #travelPrintView { display:block !important; }
+  body.travel-print #travelPrintContent { display:block !important; width:210mm !important; }
+  body.travel-print .travel-print-stack { display:block !important; width:210mm !important; height:auto !important; overflow:visible !important; }
+  body.travel-print .travel-sheet { width:210mm !important; height:297mm !important; min-height:297mm !important; box-sizing:border-box !important; overflow:hidden !important; }
+  body.travel-print .travel-front { break-after:page !important; page-break-after:always !important; }
+  body.travel-print .travel-back { break-before:page !important; page-break-before:always !important; break-after:auto !important; page-break-after:auto !important; }
+  body.travel-print .travel-back-org { margin:0 0 5mm !important; font-size:9pt !important; }
+  body.travel-print .travel-back h2 { font-size:14pt !important; margin:0 0 6mm !important; }
+  body.travel-print .travel-back-identity { display:flex; justify-content:space-between; border-bottom:1px solid #333; padding:2mm 0; font-size:9pt; }
+  body.travel-print .travel-back-summary { display:grid; grid-template-columns:1fr 1fr; gap:3mm 8mm; margin:4mm 0; font-size:8.5pt; }
+  body.travel-print .travel-back-summary>div { min-height:12mm; border-bottom:1px dotted #333; padding:1mm; }
+  body.travel-print .travel-back-summary .wide { grid-column:1/-1; }
+  body.travel-print .travel-back h3 { font-size:9pt; margin:4mm 0 2mm; }
+  body.travel-print .travel-settlement-table { width:100%; border-collapse:collapse; margin:2mm 0 4mm; }
+  body.travel-print .travel-settlement-table th, body.travel-print .travel-settlement-table td { border:1px solid #333; padding:2mm; font-size:8pt; height:9mm; }
+  body.travel-print .travel-settlement-table th { text-align:center; }
+  body.travel-print .travel-settlement-table th:nth-child(1) { width:62%; }
+  body.travel-print .travel-settlement-table th:nth-child(2) { width:18%; }
+  body.travel-print .travel-settlement-table th:nth-child(3) { width:20%; }
+  body.travel-print .travel-settlement-table .total td { font-weight:bold; }
+  body.travel-print .travel-back-totals { display:grid; grid-template-columns:1fr 35mm; gap:2mm 4mm; margin:3mm 0; font-size:8pt; }
+  body.travel-print .travel-back-totals>div { border-bottom:1px dotted #333; min-height:7mm; padding:1mm; }
+  body.travel-print .travel-back-report { margin-top:4mm !important; font-size:8pt !important; }
+  body.travel-print .travel-back-report>div { min-height:35mm !important; margin-top:2mm !important; }
+  body.travel-print .travel-back-sign { display:grid !important; grid-template-columns:repeat(3,1fr) !important; gap:5mm !important; margin-top:8mm !important; font-size:7.5pt !important; }
+}
+
 </style>
 </head>
 <body>
@@ -1243,14 +1274,33 @@ function renderTravelPrint(item){
   <div class="travel-original-section"><b>8. VÝDAVKOVÝ – PRÍJMOVÝ POKLADNIČNÝ DOKLAD</b><div class="travel-accounting-grid"><span>Účtovaná náhrada bola upravená na: __________ EUR</span><span>Slovom EUR: ______________________________</span><span>Vyplatený preddavok EUR: __________</span><span>Doplatok – Preplatok EUR: __________</span></div><b>Účtovací predpis</b><table class="travel-table"><thead><tr><th>Má dať</th><th>Dal</th><th>Čiastka</th><th>Stredisko</th><th>Zákazka</th></tr></thead><tbody><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr></tbody></table><div>Poznámka o zaúčtovaní: __________________________________________________</div></div>
   <div class="travel-original-signs"><span>Dátum a podpis zamestnanca (prevzatie zúčtovania)</span><span>Dátum a podpis pokladníka</span><span>Schválil (dátum a podpis)</span></div>
   <div class="travel-small">Stravné vypočítané podľa trvania cesty: ${money(d.allowance)} EUR</div></div>`;
-  const back=`<div class="travel-sheet travel-back"><div class="travel-back-org">Gemerské osvetové stredisko Rožňava</div><h2>CESTOVNÝ PRÍKAZ – VYÚČTOVANIE PRACOVNEJ CESTY</h2>
-   <div class="travel-back-line"><b>Zamestnanec:</b> ${esc(d.employee)}</div>
-   <div class="travel-back-line"><b>Vykonal dní / v nociach:</b> ${esc(d.actualDays)}</div>
-   <div class="travel-back-line"><b>Služobnú cestu do:</b> ${esc(d.tripTo||legs.flatMap(l=>l.destinations||[]).filter(Boolean).join(", "))}</div>
-   <div class="travel-back-line"><b>Za účelom:</b> ${esc(d.tripPurpose||[...new Set(legs.map(l=>l.purpose).filter(Boolean))].join("; "))}</div>
-   <div class="travel-back-report"><b>Správa o výsledkoch jednania: (uviesť s kým bolo jednané, prejednávaná problematika, závery, resp. dojednania)</b><div>${esc(d.reportResults).replace(/\n/g,"<br>")}</div></div>
-   <div class="travel-back-sign"><span>V Rožňave dňa: ${esc(d.placeDate?new Date(d.placeDate+"T12:00:00").toLocaleDateString("sk-SK"):new Date().toLocaleDateString("sk-SK"))}</span><span>Podpis zamestnanca: ${esc(d.employeeSignature||d.employee)}</span></div>
-   <div class="travel-back-note">Vyúčtovanie pracovnej cesty a pokladničný doklad sú uvedené na prednej strane cestovného príkazu.</div></div>`;
+  const back=`<div class="travel-sheet travel-back">
+   <div class="travel-back-org">Gemerské osvetové stredisko Rožňava</div>
+   <h2>VYÚČTOVANIE PRACOVNEJ CESTY</h2>
+   <div class="travel-back-identity"><b>Zamestnanec:</b> ${esc(d.employee)} <span><b>Osobné číslo:</b> ${esc(d.personal)}</span></div>
+   <div class="travel-back-summary">
+    <div><b>Vykonal dní / v nociach:</b><br>${esc(d.actualDays)}</div>
+    <div><b>Služobnú cestu do:</b><br>${esc(d.tripTo||legs.flatMap(l=>l.destinations||[]).filter(Boolean).join(", "))}</div>
+    <div class="wide"><b>Za účelom:</b><br>${esc(d.tripPurpose||[...new Set(legs.map(l=>l.purpose).filter(Boolean))].join("; "))}</div>
+   </div>
+   <h3>Prehľad výdavkov a cestovných náhrad</h3>
+   <table class="travel-settlement-table"><thead><tr><th>Druh výdavku / náhrady</th><th>Doklad č.</th><th>Suma (€)</th></tr></thead><tbody>
+    <tr><td>Stravné</td><td></td><td></td></tr>
+    <tr><td>Ubytovanie</td><td></td><td></td></tr>
+    <tr><td>Cestovné – verejná doprava</td><td></td><td></td></tr>
+    <tr><td>Miestna doprava</td><td></td><td></td></tr>
+    <tr><td>Použitie vlastného / služobného vozidla</td><td></td><td></td></tr>
+    <tr><td>Ostatné nutné vedľajšie výdavky</td><td></td><td></td></tr>
+    <tr class="total"><td colspan="2">Spolu výdavky a náhrady</td><td></td></tr>
+   </tbody></table>
+   <div class="travel-back-totals">
+    <div><b>Vyplatený preddavok (€):</b></div><div></div>
+    <div><b>Doplatok zamestnancovi (€):</b></div><div></div>
+    <div><b>Preplatok na vrátenie (€):</b></div><div></div>
+   </div>
+   <div class="travel-back-report"><b>Správa o výsledkoch jednania (s kým bolo jednané, prejednávaná problematika, závery a dojednania):</b><div>${esc(d.reportResults).replace(/\\n/g,"<br>")}</div></div>
+   <div class="travel-back-sign"><span>V Rožňave dňa: ${esc(d.placeDate?new Date(d.placeDate+"T12:00:00").toLocaleDateString("sk-SK"):new Date().toLocaleDateString("sk-SK"))}<br><br>Podpis zamestnanca</span><span>Dátum a podpis kontrolujúceho</span><span>Dátum a podpis účtovníčky</span></div>
+  </div>`;
   document.getElementById("travelPrintContent").innerHTML=`<div class="travel-print-stack">${front}${back}</div>`;
   document.body.classList.add("travel-print");showView("travelPrintView");
 }
