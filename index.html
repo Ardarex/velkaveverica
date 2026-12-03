@@ -1178,7 +1178,11 @@ async function loadMyAttendance(){
  results.innerHTML='<div class="empty">Načítavam…</div>';
  try{
   const {data,error}=await supabaseClient.functions.invoke("aktion-attendance",{body:{month}});
-  if(error) throw error;
+  if(error){
+   let detail=error.message||"Chyba pri volaní Edge Function.";
+   try{if(error.context?.json){const payload=await error.context.json();if(payload?.error)detail=payload.error;}}catch(_){}
+   throw new Error(detail);
+  }
   if(!data?.success) throw new Error(data?.error||"Dochádzku sa nepodarilo načítať.");
   const rows=Array.isArray(data.passes)?data.passes:[];
   status.textContent=`${data.employeeName||loggedInStaff.full} · ${rows.length} priechodov · ${month}`;
