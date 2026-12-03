@@ -276,6 +276,20 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
   <div class="card tile span-12"><div class="ico">🌴</div><div><h2>Dovolenka</h2><p>Vyplňte žiadosť o dovolenku a vytlačte si tlačivo podľa papierového vzoru.</p><div class="actions"><button class="primary" onclick="openStaffForm('vacation')">Vyplniť žiadanku o dovolenku</button><button class="secondary" onclick="showStaffRecords('vacation')">Moje dovolenky</button><span id="vacationBalanceLabel" class="small">Načítavam nárok na dovolenku…</span></div></div></div>
   <div class="card tile span-12"><div class="ico">🕒</div><div><h2>Náhradné voľno</h2><p>Vyplňte žiadosť o náhradné voľno a vytlačte si ju.</p><div class="actions"><button class="primary" onclick="openStaffForm('comp')">Vyplniť žiadosť o náhradné voľno</button><button class="secondary" onclick="showStaffRecords('comp')">Moje žiadosti</button></div></div></div>
   <div class="card tile span-12"><div class="ico">📅</div><div><h2>Nariadená práca v sobotu – nedeľu</h2><p>Vyplňte záznam o nariadenej práci podľa papierového vzoru a vytlačte ho.</p><div class="actions"><button class="primary" onclick="openStaffForm('weekend')">Vyplniť záznam o práci</button><button class="secondary" onclick="showStaffRecords('weekend')">Moje záznamy</button></div></div></div>
+
+  <div class="card tile span-12"><div class="ico">🕘</div><div><h2>Moja dochádzka</h2><p>Prehľad vlastných príchodov a odchodov z dochádzkového systému Aktion CLOUD.</p><div class="actions"><button class="primary" onclick="openMyAttendance()">Otvoriť moju dochádzku</button></div></div></div>
+</section>
+
+<section id="attendanceView" class="hidden">
+ <div class="rowhead"><div><h1>Moja dochádzka</h1><p class="sub">Zobrazené sú iba priechody priradené k vášmu prihlásenému zamestnaneckému účtu.</p></div><button class="secondary" onclick="showView('homeView')">← Späť</button></div>
+ <div class="card">
+  <div class="formgrid" style="align-items:end">
+   <div class="field"><label for="attendanceMonth">Mesiac</label><input id="attendanceMonth" type="month"></div>
+   <div class="field"><button class="primary" id="attendanceLoadButton" onclick="loadMyAttendance()">Načítať dochádzku</button></div>
+  </div>
+  <p id="attendanceStatus" class="small" aria-live="polite">Vyberte mesiac a načítajte dochádzku.</p>
+  <div id="attendanceResults"><div class="empty">Dochádzka zatiaľ nebola načítaná.</div></div>
+ </div>
 </section>
 
 <section id="directorDashboardView" class="hidden">
@@ -563,7 +577,7 @@ let requests=JSON.parse(localStorage.getItem("vv_requests")||"[]");
 let currentRole="employee";
 let editingRequestId=null;
 let editingOrderId=null;
-function showView(id){["homeView","directorDashboardView","secretariatVacationView","requestView","secretaryView","printArea","orderView","ordersSecretaryView","orderPrintArea","suppliersView","staffFormView","staffRecordsView","staffPrintView","travelFormView","travelRecordsView","travelPrintView","accountantTravelView","accountingEditView","serviceReportFormView","serviceReportRecordsView","serviceReportPrintView"].forEach(x=>document.getElementById(x).classList.add("hidden"));document.getElementById(id).classList.remove("hidden");if(id==="secretaryView")renderRequests();window.scrollTo(0,0)}
+function showView(id){["homeView","attendanceView","directorDashboardView","secretariatVacationView","requestView","secretaryView","printArea","orderView","ordersSecretaryView","orderPrintArea","suppliersView","staffFormView","staffRecordsView","staffPrintView","travelFormView","travelRecordsView","travelPrintView","accountantTravelView","accountingEditView","serviceReportFormView","serviceReportRecordsView","serviceReportPrintView"].forEach(x=>document.getElementById(x).classList.add("hidden"));document.getElementById(id).classList.remove("hidden");if(id==="secretaryView")renderRequests();window.scrollTo(0,0)}
 document.getElementById("roleSwitch").addEventListener("change",e=>{currentRole=e.target.value;document.getElementById("roleLabel").textContent="Režim: "+(currentRole==="secretary"?"Sekretariát":"Zamestnanec");showView(currentRole==="secretary"?"secretaryView":"homeView")});
 async function nextVehicleOrder(car){
  if(!car)return "";
@@ -1136,6 +1150,55 @@ window.showView=function(id){
  if(id==="travelFormView"){const d=vvToday();const dateEl=document.getElementById("tr_place_date");if(dateEl&&!dateEl.value)dateEl.value=d;}
  if(id==="orderView" && !editingOrderId)vvRefreshNextOrderNumber();
 };
+
+function vvEscapeHtml(value){
+ return String(value??"").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+}
+function openMyAttendance(){
+ if(!requireStaffProfile()) return;
+ const month=document.getElementById("attendanceMonth");
+ if(month && !month.value) month.value=new Date().toISOString().slice(0,7);
+ showView("attendanceView");
+ loadMyAttendance();
+}
+function parseAktionDate(value){
+ if(!value) return null;
+ const dotnet=String(value).match(/^\/Date\((-?\d+)\)\/$/);
+ const d=dotnet?new Date(Number(dotnet[1])):new Date(value);
+ return Number.isNaN(d.getTime())?null:d;
+}
+async function loadMyAttendance(){
+ if(!requireStaffProfile()) return;
+ const month=document.getElementById("attendanceMonth").value;
+ const status=document.getElementById("attendanceStatus");
+ const results=document.getElementById("attendanceResults");
+ const button=document.getElementById("attendanceLoadButton");
+ if(!month){status.textContent="Vyberte mesiac.";return;}
+ button.disabled=true;status.textContent="Načítavam vašu dochádzku z Aktion CLOUD…";
+ results.innerHTML='<div class="empty">Načítavam…</div>';
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("aktion-attendance",{body:{month}});
+  if(error) throw error;
+  if(!data?.success) throw new Error(data?.error||"Dochádzku sa nepodarilo načítať.");
+  const rows=Array.isArray(data.passes)?data.passes:[];
+  status.textContent=`${data.employeeName||loggedInStaff.full} · ${rows.length} priechodov · ${month}`;
+  if(!rows.length){results.innerHTML='<div class="empty">Za vybraný mesiac sa nenašli žiadne priechody.</div>';return;}
+  const sorted=rows.map(p=>({...p,_date:parseAktionDate(p.Date)})).filter(p=>p._date).sort((a,b)=>a._date-b._date);
+  const label=d=>d.toLocaleDateString("sk-SK");
+  const time=d=>d.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
+  const direction=d=>d===1?"Príchod":d===2?"Odchod":d===3?"Začiatok prestávky":d===4?"Koniec prestávky":"Iná udalosť";
+  const grouped={};
+  sorted.forEach(p=>{const key=label(p._date);(grouped[key]??=[]).push(p);});
+  results.innerHTML=Object.entries(grouped).map(([day,items])=>`
+   <div style="margin-top:16px"><h3>${day}</h3><div style="overflow-x:auto"><table><thead><tr><th>Čas</th><th>Udalosť</th><th>Terminál</th></tr></thead><tbody>
+   ${items.map(p=>`<tr><td>${time(p._date)}</td><td>${direction(Number(p.Direction))}</td><td>${vvEscapeHtml(p.SensorName||"—")}</td></tr>`).join("")}
+   </tbody></table></div></div>`).join("");
+ }catch(e){
+  console.error("Aktion attendance:",e);
+  status.textContent="Dochádzku sa nepodarilo načítať.";
+  results.innerHTML=`<div class="notice">${vvEscapeHtml(e.message||"Skontrolujte pripojenie.")}</div>`;
+ }finally{button.disabled=false;}
+}
 initStaffLogin();
 (async()=>{
  const {data:{session}}=await supabaseClient.auth.getSession();
