@@ -287,6 +287,11 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
    <div class="field"><label for="attendanceMonth">Mesiac</label><input id="attendanceMonth" type="month"></div>
    <div class="field"><button class="primary" id="attendanceLoadButton" onclick="loadMyAttendance()">Načítať dochádzku</button></div>
   </div>
+  <div id="attendanceSaldo" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0">
+   <div class="card"><div class="small">Saldo aktuálne</div><div id="saldoCurrent" style="font-size:26px;font-weight:700">—</div></div>
+   <div class="card"><div class="small">Saldo za celé obdobie</div><div id="saldoTotal" style="font-size:26px;font-weight:700">—</div></div>
+   <div class="card"><div class="small">Mínusové saldo tento mesiac</div><div id="saldoMinusMonth" style="font-size:26px;font-weight:700">—</div></div>
+  </div>
   <p id="attendanceStatus" class="small" aria-live="polite">Vyberte mesiac a načítajte dochádzku.</p>
   <div id="attendanceResults"><div class="empty">Dochádzka zatiaľ nebola načítaná.</div></div>
  </div>
@@ -1161,6 +1166,20 @@ function openMyAttendance(){
  showView("attendanceView");
  loadMyAttendance();
 }
+function formatSaldoMinutes(value){
+ if(value===null||value===undefined||!Number.isFinite(Number(value))) return "Nedostupné";
+ const mins=Math.round(Number(value)); const sign=mins<0?"−":""; const abs=Math.abs(mins);
+ return `${sign}${Math.floor(abs/60)} h ${String(abs%60).padStart(2,"0")} min`;
+}
+function showAttendanceSaldo(saldo){
+ const current=document.getElementById("saldoCurrent");
+ const total=document.getElementById("saldoTotal");
+ const minus=document.getElementById("saldoMinusMonth");
+ if(!current||!total||!minus)return;
+ current.textContent=formatSaldoMinutes(saldo?.currentMinutes);
+ total.textContent=formatSaldoMinutes(saldo?.totalMinutes);
+ minus.textContent=formatSaldoMinutes(saldo?.minusMonthMinutes);
+}
 function parseAktionDate(value){
  if(!value) return null;
  const dotnet=String(value).match(/^\/Date\((-?\d+)\)\/$/);
@@ -1176,6 +1195,7 @@ async function loadMyAttendance(){
  if(!month){status.textContent="Vyberte mesiac.";return;}
  button.disabled=true;status.textContent="Načítavam vašu dochádzku z Aktion CLOUD…";
  results.innerHTML='<div class="empty">Načítavam…</div>';
+ showAttendanceSaldo(null);
  try{
   const {data,error}=await supabaseClient.functions.invoke("aktion-attendance",{body:{month}});
   if(error){
@@ -1185,6 +1205,7 @@ async function loadMyAttendance(){
   }
   if(!data?.success) throw new Error(data?.error||"Dochádzku sa nepodarilo načítať.");
   const rows=Array.isArray(data.passes)?data.passes:[];
+  showAttendanceSaldo(data.saldo||null);
   status.textContent=`${data.employeeName||loggedInStaff.full} · ${rows.length} priechodov · ${month}`;
   if(!rows.length){results.innerHTML='<div class="empty">Za vybraný mesiac sa nenašli žiadne priechody.</div>';return;}
   const sorted=rows.map(p=>({...p,_date:parseAktionDate(p.Date)})).filter(p=>p._date).sort((a,b)=>a._date-b._date);
