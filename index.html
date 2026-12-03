@@ -1112,7 +1112,7 @@ const vvStaffMeta={
 };
 function vvCurrentStaffMeta(){
  const full=loggedInStaff?.full||"";
- const short=full.replace(/^(Mgr\\. art\\.|Mgr\\.|Ing\\.|Bc\\.)\\s*/,"");
+ const short=full.replace(/^(?:(?:Mgr\.\s*art\.|Mgr\.|Ing\.|Bc\.|PhDr\.|JUDr\.|RNDr\.|doc\.|prof\.)\s*)+/i,"").trim();
  return vvStaffMeta[short]||{};
 }
 function vvToday(){
