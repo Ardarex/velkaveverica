@@ -288,8 +288,8 @@ footer{max-width:1180px;margin:30px auto;padding:0 20px 30px;color:var(--muted);
    <div class="field"><button class="primary" id="attendanceLoadButton" onclick="loadMyAttendance()">Načítať dochádzku</button></div>
   </div>
   <div id="attendanceSaldo" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0">
-   <div class="card"><div class="small">Saldo aktuálne</div><div id="saldoCurrent" style="font-size:26px;font-weight:700">—</div></div>
-   <div class="card"><div class="small">Saldo za celé obdobie</div><div id="saldoTotal" style="font-size:26px;font-weight:700">—</div></div>
+   <div class="card"><div class="small">Saldo za mesiac</div><div id="saldoCurrent" style="font-size:26px;font-weight:700">—</div></div>
+   <div class="card"><div class="small">Celkové saldo od 03.12.2026</div><div id="saldoTotal" style="font-size:26px;font-weight:700">—</div></div>
    <div class="card"><div class="small">Mínusové saldo tento mesiac</div><div id="saldoMinusMonth" style="font-size:26px;font-weight:700">—</div></div>
   </div>
   <p id="attendanceStatus" class="small" aria-live="polite">Vyberte mesiac a načítajte dochádzku.</p>
@@ -1106,6 +1106,7 @@ const vvStaffMeta={
  "Sandra Petríková":{personalNo:"167",department:"Oddelenie kultúrno-osvetovej činnosti"},
  "Michaela Poláková":{personalNo:"172",department:"Úsek ekonomicko-prevádzkovej činnosti"},
  "Viktória Rigó":{personalNo:"164",department:"Oddelenie kultúrno-osvetovej činnosti"},
+ "Eva Čabrová":{personalNo:"151",department:"Oddelenie kultúrno-osvetovej činnosti"},
  "Viera Szőllősová":{personalNo:"152",department:"Úsek ekonomicko-prevádzkovej činnosti"},
  "Tibor Szabó":{personalNo:"173",department:"Úsek astronomickej činnosti"}
 };
@@ -1171,10 +1172,20 @@ function formatSaldoMinutes(value){
  const mins=Math.round(Number(value)); const sign=mins<0?"−":""; const abs=Math.abs(mins);
  return `${sign}${Math.floor(abs/60)} h ${String(abs%60).padStart(2,"0")} min`;
 }
+// Východiskové hodnoty odpísané z prehľadu Aktion CLOUD z 03.12.2026.
+// Hodnoty sú v minútach; mesačné saldo je samostatné a celkové saldo už zahŕňa prenesený zostatok.
+const VV_ATTENDANCE_BASELINE_DATE="2026-12-03";
+const VV_ATTENDANCE_BASELINE={
+ "170":{month:-35,total:1156}, "151":{month:null,total:null},
+ "123":{month:697,total:3334}, "166":{month:3,total:653},
+ "30":{month:-402,total:10991}, "149":{month:179,total:3620},
+ "172":{month:10,total:647}, "163":{month:142,total:2958},
+ "143":{month:31,total:2764}, "167":{month:-136,total:2008},
+ "171":{month:-58,total:994}, "164":{month:-450,total:2092},
+ "173":{month:86,total:1029}, "152":{month:44,total:1784}
+};
 function showAttendanceSaldo(saldo){
- const current=document.getElementById("saldoCurrent");
- const total=document.getElementById("saldoTotal");
- const minus=document.getElementById("saldoMinusMonth");
+ const current=document.getElementById("saldoCurrent"),total=document.getElementById("saldoTotal"),minus=document.getElementById("saldoMinusMonth");
  if(!current||!total||!minus)return;
  current.textContent=formatSaldoMinutes(saldo?.currentMinutes);
  total.textContent=formatSaldoMinutes(saldo?.totalMinutes);
@@ -1186,43 +1197,65 @@ function parseAktionDate(value){
  const d=dotnet?new Date(Number(dotnet[1])):new Date(value);
  return Number.isNaN(d.getTime())?null:d;
 }
+function vvDateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+function vvMinutesFromEvents(rows){
+ const byDay={};
+ rows.forEach(p=>{const d=parseAktionDate(p.Date);if(!d)return;const key=vvDateKey(d);(byDay[key]??=[]).push({...p,_date:d});});
+ const days=[];
+ for(const [date,events] of Object.entries(byDay)){
+  events.sort((a,b)=>a._date-b._date);
+  const weekday=new Date(`${date}T12:00:00`).getDay();
+  if(weekday===0||weekday===6)continue;
+  let open=null,span=0,hasCompletePair=false;
+  for(const ev of events){
+   const dir=Number(ev.Direction);
+   if(dir===1){if(open===null)open=ev._date;}
+   else if(dir===2&&open!==null){span+=Math.max(0,Math.round((ev._date-open)/60000));open=null;hasCompletePair=true;}
+  }
+  // Pracovný čas je prítomnosť mínus neplatený 30-minútový obed.
+  // Odpočet sa vykoná iba pri dni s kompletným príchodom aj odchodom.
+  const worked=hasCompletePair?Math.max(0,span-30):0;
+  days.push({date,worked,delta:hasCompletePair?worked-450:0,complete:hasCompletePair,span});
+ }
+ return days;
+}
+function vvSaldoForMonthAndTotal(rows,month){
+ const meta=vvCurrentStaffMeta(),personal=String(meta.personalNo||"");
+ const base=VV_ATTENDANCE_BASELINE[personal];
+ const days=vvMinutesFromEvents(rows);
+ const monthDays=days.filter(d=>d.date.slice(0,7)===month);
+ const monthDelta=monthDays.reduce((s,d)=>s+d.delta,0);
+ const sinceBaseline=days.filter(d=>d.date>VV_ATTENDANCE_BASELINE_DATE);
+ const cumulativeDelta=sinceBaseline.reduce((s,d)=>s+d.delta,0);
+ let monthMinutes=null,totalMinutes=null;
+ if(base && base.month!==null){
+   monthMinutes=month==="2026-12"?base.month+monthDays.filter(d=>d.date>VV_ATTENDANCE_BASELINE_DATE).reduce((s,d)=>s+d.delta,0):monthDelta;
+ }
+ if(base && base.total!==null){totalMinutes=base.total+cumulativeDelta;}
+ return {currentMinutes:monthMinutes,totalMinutes,minusMonthMinutes:monthMinutes===null?null:Math.min(0,monthMinutes),days,personalNo:personal};
+}
 async function loadMyAttendance(){
  if(!requireStaffProfile()) return;
  const month=document.getElementById("attendanceMonth").value;
- const status=document.getElementById("attendanceStatus");
- const results=document.getElementById("attendanceResults");
- const button=document.getElementById("attendanceLoadButton");
+ const status=document.getElementById("attendanceStatus"),results=document.getElementById("attendanceResults"),button=document.getElementById("attendanceLoadButton");
  if(!month){status.textContent="Vyberte mesiac.";return;}
- button.disabled=true;status.textContent="Načítavam vašu dochádzku z Aktion CLOUD…";
- results.innerHTML='<div class="empty">Načítavam…</div>';
- showAttendanceSaldo(null);
+ button.disabled=true;status.textContent="Načítavam dochádzku z Aktion CLOUD…";results.innerHTML='<div class="empty">Načítavam…</div>';showAttendanceSaldo(null);
  try{
   const {data,error}=await supabaseClient.functions.invoke("aktion-attendance",{body:{month}});
-  if(error){
-   let detail=error.message||"Chyba pri volaní Edge Function.";
-   try{if(error.context?.json){const payload=await error.context.json();if(payload?.error)detail=payload.error;}}catch(_){}
-   throw new Error(detail);
-  }
-  if(!data?.success) throw new Error(data?.error||"Dochádzku sa nepodarilo načítať.");
+  if(error){let detail=error.message||"Chyba pri volaní Edge Function.";try{if(error.context?.json){const payload=await error.context.json();if(payload?.error)detail=payload.error;}}catch(_){}throw new Error(detail);}
+  if(!data?.success)throw new Error(data?.error||"Dochádzku sa nepodarilo načítať.");
   const rows=Array.isArray(data.passes)?data.passes:[];
-  showAttendanceSaldo(data.saldo||null);
-  status.textContent=`${data.employeeName||loggedInStaff.full} · ${rows.length} priechodov · ${month}`;
-  if(!rows.length){results.innerHTML='<div class="empty">Za vybraný mesiac sa nenašli žiadne priechody.</div>';return;}
-  const sorted=rows.map(p=>({...p,_date:parseAktionDate(p.Date)})).filter(p=>p._date).sort((a,b)=>a._date-b._date);
-  const label=d=>d.toLocaleDateString("sk-SK");
-  const time=d=>d.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
+  const calc=vvSaldoForMonthAndTotal(rows,month);showAttendanceSaldo(calc);
+  status.textContent=`${data.employeeName||loggedInStaff.full} · osobné číslo ${calc.personalNo||"nezistené"} · ${rows.length} priechodov · ${month}`;
+  const sorted=rows.map(p=>({...p,_date:parseAktionDate(p.Date)})).filter(p=>p._date&&vvDateKey(p._date).slice(0,7)===month).sort((a,b)=>a._date-b._date);
+  const label=d=>d.toLocaleDateString("sk-SK"),time=d=>d.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
   const direction=d=>d===1?"Príchod":d===2?"Odchod":d===3?"Začiatok prestávky":d===4?"Koniec prestávky":"Iná udalosť";
-  const grouped={};
-  sorted.forEach(p=>{const key=label(p._date);(grouped[key]??=[]).push(p);});
-  results.innerHTML=Object.entries(grouped).map(([day,items])=>`
-   <div style="margin-top:16px"><h3>${day}</h3><div style="overflow-x:auto"><table><thead><tr><th>Čas</th><th>Udalosť</th><th>Terminál</th></tr></thead><tbody>
-   ${items.map(p=>`<tr><td>${time(p._date)}</td><td>${direction(Number(p.Direction))}</td><td>${vvEscapeHtml(p.SensorName||"—")}</td></tr>`).join("")}
-   </tbody></table></div></div>`).join("");
- }catch(e){
-  console.error("Aktion attendance:",e);
-  status.textContent="Dochádzku sa nepodarilo načítať.";
-  results.innerHTML=`<div class="notice">${vvEscapeHtml(e.message||"Skontrolujte pripojenie.")}</div>`;
- }finally{button.disabled=false;}
+  const grouped={};sorted.forEach(p=>{const key=label(p._date);(grouped[key]??=[]).push(p);});
+  const dailyRows=calc.days.filter(d=>d.date.slice(0,7)===month).map(d=>`<tr><td>${new Date(`${d.date}T12:00:00`).toLocaleDateString("sk-SK")}</td><td>${d.complete?formatSaldoMinutes(d.worked):"Neúplný deň"}</td><td>${d.complete?formatSaldoMinutes(d.delta):"—"}</td></tr>`).join("");
+  const dailyTable=`<div style="margin-top:16px"><h3>Odpracovaný čas a denné saldo</h3><p class="small">Norma 7 h 30 min denne. Obed 30 min sa odpočíta z prítomnosti.</p><div style="overflow-x:auto"><table><thead><tr><th>Dátum</th><th>Odpracované</th><th>Rozdiel voči norme</th></tr></thead><tbody>${dailyRows||'<tr><td colspan="3">Bez vypočítateľných pracovných dní.</td></tr>'}</tbody></table></div></div>`;
+  const eventTables=Object.entries(grouped).map(([day,items])=>`<div style="margin-top:16px"><h3>${day}</h3><div style="overflow-x:auto"><table><thead><tr><th>Čas</th><th>Udalosť</th><th>Terminál</th></tr></thead><tbody>${items.map(p=>`<tr><td>${time(p._date)}</td><td>${direction(Number(p.Direction))}</td><td>${vvEscapeHtml(p.SensorName||"—")}</td></tr>`).join("")}</tbody></table></div></div>`).join("");
+  results.innerHTML=dailyTable+eventTables;
+ }catch(e){console.error("Aktion attendance:",e);status.textContent="Dochádzku sa nepodarilo načítať.";results.innerHTML=`<div class="notice">${vvEscapeHtml(e.message||"Skontrolujte pripojenie.")}</div>`;}finally{button.disabled=false;}
 }
 initStaffLogin();
 (async()=>{
