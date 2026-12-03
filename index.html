@@ -573,36 +573,63 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_8nvrvpbLCnUc-tTZN-VuDg_rwXo7TPs";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 // Cloud backup/synchronization: one private snapshot per signed-in employee.
 const VV_CLOUD_KEYS=["vv_requests","vv_orders","vv_suppliers","vv_staff_records","vv_travel_records","vv_vacation_entitlements","vv_vacation_usage","vv_service_reports","vv_order_seq"];
-let vvCloudReady=false, vvCloudTimer=null, vvCloudSyncing=false;
-function vvReadSnapshot(){const out={}; for(const k of VV_CLOUD_KEYS){const v=localStorage.getItem(k); if(v!==null){try{out[k]=JSON.parse(v)}catch{out[k]=v}}} return out;}
+let vvCloudReady=false, vvCloudTimer=null, vvCloudSyncing=false, vvCloudSaveQueued=false, vvLastSnapshotJson="";
+function vvReadSnapshot(){
+ const out={};
+ for(const k of VV_CLOUD_KEYS){
+  const v=localStorage.getItem(k);
+  if(v!==null){try{out[k]=JSON.parse(v)}catch{out[k]=v}}
+ }
+ return out;
+}
 async function vvSaveSnapshot(){
- if(!vvCloudReady || !loggedInStaff?.id || vvCloudSyncing) return;
+ if(!vvCloudReady || !loggedInStaff?.id)return;
+ if(vvCloudSyncing){vvCloudSaveQueued=true;return;}
+ const snapshot=vvReadSnapshot();
+ let snapshotJson;
+ try{snapshotJson=JSON.stringify(snapshot)}catch(e){console.error("Snapshot sa nepodarilo pripraviť:",e);return;}
+ if(snapshotJson===vvLastSnapshotJson)return;
  vvCloudSyncing=true;
  try{
-  const payload={owner_id:loggedInStaff.id,record_type:"portal_snapshot",data:vvReadSnapshot(),updated_at:new Date().toISOString()};
+  const payload={owner_id:loggedInStaff.id,record_type:"portal_snapshot",data:snapshot,updated_at:new Date().toISOString()};
   const {error}=await supabaseClient.from("app_records").upsert(payload,{onConflict:"owner_id,record_type"});
-  if(error) throw error;
-  const status=document.getElementById("cloudSyncStatus"); if(status) status.textContent="Synchronizované so Supabase";
- }catch(e){console.error("Supabase sync:",e);const status=document.getElementById("cloudSyncStatus");if(status)status.textContent="Cloud synchronizácia zlyhala: "+(e.message||"skontrolujte RLS oprávnenia");}
- finally{vvCloudSyncing=false;}
+  if(error)throw error;
+  vvLastSnapshotJson=snapshotJson;
+  const status=document.getElementById("cloudSyncStatus");if(status)status.textContent="Synchronizované so Supabase";
+ }catch(e){
+  console.error("Supabase sync:",e);
+  const status=document.getElementById("cloudSyncStatus");if(status)status.textContent="Cloud synchronizácia zlyhala: "+(e.message||"skontrolujte RLS oprávnenia");
+ }finally{
+  vvCloudSyncing=false;
+  if(vvCloudSaveQueued){vvCloudSaveQueued=false;vvScheduleSave();}
+ }
 }
-function vvScheduleSave(){if(!vvCloudReady)return;clearTimeout(vvCloudTimer);vvCloudTimer=setTimeout(vvSaveSnapshot,500);}
+function vvScheduleSave(){
+ if(!vvCloudReady)return;
+ clearTimeout(vvCloudTimer);
+ // Zlúč rýchle po sebe idúce zápisy do jedného uloženia.
+ vvCloudTimer=setTimeout(vvSaveSnapshot,1500);
+}
 const vvOriginalSetItem=Storage.prototype.setItem;
-Storage.prototype.setItem=function(key,value){vvOriginalSetItem.call(this,key,value);if(this===localStorage && VV_CLOUD_KEYS.includes(String(key)))vvScheduleSave();};
+Storage.prototype.setItem=function(key,value){
+ vvOriginalSetItem.call(this,key,value);
+ if(this===localStorage && VV_CLOUD_KEYS.includes(String(key)))vvScheduleSave();
+};
 async function vvLoadSnapshot(userId){
  const {data,error}=await supabaseClient.from("app_records").select("data").eq("owner_id",userId).eq("record_type","portal_snapshot").maybeSingle();
- if(error) throw error;
+ if(error)throw error;
  if(data?.data){for(const [k,v] of Object.entries(data.data)){if(VV_CLOUD_KEYS.includes(k))vvOriginalSetItem.call(localStorage,k,JSON.stringify(v));}}
- // Refresh in-memory collections after cloud data has been restored.
- if(typeof requests!=="undefined") requests=JSON.parse(localStorage.getItem("vv_requests")||"[]");
- if(typeof orders!=="undefined") orders=JSON.parse(localStorage.getItem("vv_orders")||"[]");
- if(typeof suppliers!=="undefined") suppliers=JSON.parse(localStorage.getItem("vv_suppliers")||"[]");
- if(typeof staffRecords!=="undefined") staffRecords=JSON.parse(localStorage.getItem("vv_staff_records")||"[]");
- if(typeof travelRecords!=="undefined") travelRecords=JSON.parse(localStorage.getItem("vv_travel_records")||"[]");
- if(typeof vacationEntitlements!=="undefined") vacationEntitlements=JSON.parse(localStorage.getItem("vv_vacation_entitlements")||"{}");
- if(typeof vacationUsage!=="undefined") vacationUsage=JSON.parse(localStorage.getItem("vv_vacation_usage")||"{}");
- if(typeof serviceReports!=="undefined") serviceReports=JSON.parse(localStorage.getItem("vv_service_reports")||"[]");
- vvCloudReady=true; const status=document.getElementById("cloudSyncStatus");if(status)status.textContent="Pripojené k Supabase";
+ if(typeof requests!=="undefined")requests=JSON.parse(localStorage.getItem("vv_requests")||"[]");
+ if(typeof orders!=="undefined")orders=JSON.parse(localStorage.getItem("vv_orders")||"[]");
+ if(typeof suppliers!=="undefined")suppliers=JSON.parse(localStorage.getItem("vv_suppliers")||"[]");
+ if(typeof staffRecords!=="undefined")staffRecords=JSON.parse(localStorage.getItem("vv_staff_records")||"[]");
+ if(typeof travelRecords!=="undefined")travelRecords=JSON.parse(localStorage.getItem("vv_travel_records")||"[]");
+ if(typeof vacationEntitlements!=="undefined")vacationEntitlements=JSON.parse(localStorage.getItem("vv_vacation_entitlements")||"{}");
+ if(typeof vacationUsage!=="undefined")vacationUsage=JSON.parse(localStorage.getItem("vv_vacation_usage")||"{}");
+ if(typeof serviceReports!=="undefined")serviceReports=JSON.parse(localStorage.getItem("vv_service_reports")||"[]");
+ vvLastSnapshotJson=JSON.stringify(vvReadSnapshot());
+ vvCloudReady=true;
+ const status=document.getElementById("cloudSyncStatus");if(status)status.textContent="Pripojené k Supabase";
 }
 
 const vehicles={
