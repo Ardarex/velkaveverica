@@ -1254,7 +1254,8 @@ async function loadMyAttendance(){
   const dailyRows=calc.days.filter(d=>d.date.slice(0,7)===month).map(d=>`<tr><td>${new Date(`${d.date}T12:00:00`).toLocaleDateString("sk-SK")}</td><td>${d.complete?formatSaldoMinutes(d.worked):"Neúplný deň"}</td><td>${d.complete?formatSaldoMinutes(d.delta):"—"}</td></tr>`).join("");
   const dailyTable=`<div style="margin-top:16px"><h3>Odpracovaný čas a denné saldo</h3><p class="small">Norma 7 h 30 min denne. Obed 30 min sa odpočíta z prítomnosti.</p><div style="overflow-x:auto"><table><thead><tr><th>Dátum</th><th>Odpracované</th><th>Rozdiel voči norme</th></tr></thead><tbody>${dailyRows||'<tr><td colspan="3">Bez vypočítateľných pracovných dní.</td></tr>'}</tbody></table></div></div>`;
   const eventTables=Object.entries(grouped).map(([day,items])=>`<div style="margin-top:16px"><h3>${day}</h3><div style="overflow-x:auto"><table><thead><tr><th>Čas</th><th>Udalosť</th><th>Terminál</th></tr></thead><tbody>${items.map(p=>`<tr><td>${time(p._date)}</td><td>${direction(Number(p.Direction))}</td><td>${vvEscapeHtml(p.SensorName||"—")}</td></tr>`).join("")}</tbody></table></div></div>`).join("");
-  results.innerHTML=dailyTable+eventTables;
+  const eventNotice=eventTables||'<div class="empty" style="margin-top:16px"><b>Príchody a odchody</b><p>Aktion pre vybraný mesiac nevrátil žiadne zaznamenané príchody ani odchody.</p></div>';
+  results.innerHTML=dailyTable+'<div style="margin-top:18px"><h3>Príchody a odchody z Aktion CLOUD</h3>'+eventNotice+'</div>';
  }catch(e){console.error("Aktion attendance:",e);status.textContent="Dochádzku sa nepodarilo načítať.";results.innerHTML=`<div class="notice">${vvEscapeHtml(e.message||"Skontrolujte pripojenie.")}</div>`;}finally{button.disabled=false;}
 }
 initStaffLogin();
